@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserLanguage {
+  AUTO
+  EN
+  HI
+  HINGLISH
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+  TRANSFER
+}
+
+enum TransactionSource {
+  TELEGRAM
+  WEB
+  MANUAL
+}
+
+enum ChatSource {
+  TELEGRAM
+  WEB
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+enum TelegramUpdateStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+model User {
+  id                String   @id @default(uuid()) @db.Uuid
+  telegramUserId    String?  @unique
+  telegramUsername  String?
+  firstName         String?
+  lastName          String?
+  language          UserLanguage @default(AUTO)
+  currency          String   @default("INR")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  transactions      Transaction[]
+  chatMessages      ChatMessage[]
+
+  @@map("users")
+}
+
+model Category {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique
+  slug         String   @unique
+  icon         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  transactions Transaction[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id              String            @id @default(uuid()) @db.Uuid
+  userId          String            @db.Uuid
+  categoryId      String?           @db.Uuid
+  type            TransactionType
+  amount          Decimal           @db.Decimal(18, 2)
+  currency        String            @default("INR")
+  merchant        String?
+  description     String?
+  transactionDate DateTime
+  source          TransactionSource
+  sourceMessageId String?
+  rawInput        String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  category        Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, transactionDate])
+  @@index([userId, type])
+  @@index([userId, categoryId])
+
+  @@map("transactions")
+}
+
+model ChatMessage {
+  id                 String     @id @default(uuid()) @db.Uuid
+  userId             String     @db.Uuid
+  source             ChatSource
+  externalMessageId  String?
+  role               ChatRole
+  content            String
+  createdAt          DateTime   @default(now())
+
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([source, externalMessageId])
+
+  @@map("chat_messages")
+}
+
+model TelegramUpdate {
+  id          String               @id @default(uuid()) @db.Uuid
+  updateId    BigInt               @unique
+  receivedAt  DateTime             @default(now())
+  processedAt DateTime?
+  status      TelegramUpdateStatus @default(RECEIVED)
+
+  @@map("telegram_updates")
+}
