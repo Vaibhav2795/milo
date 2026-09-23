@@ -1,3 +1,23 @@
+const KNOWN_COMMANDS = new Set([
+  "start",
+  "expense",
+  "income",
+  "transfer",
+  "summary",
+  "transactions",
+])
+
+export function isKnownCommand(input: string): boolean {
+  const match = input.trim().match(/^\/([a-z]+)(?:@[a-z0-9_]+)?(?:\s|$)/i)
+  const name = match?.[1]?.toLowerCase()
+
+  if (!name) {
+    return false
+  }
+
+  return KNOWN_COMMANDS.has(name)
+}
+
 export type ParsedCommand =
   | {
       type: "START"

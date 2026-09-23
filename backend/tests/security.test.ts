@@ -4,7 +4,6 @@ import Fastify from "fastify"
 import { createTelegramWebhook } from "../src/modules/telegram/telegram.webhook.factory.js"
 
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
-const transactionId = "49c543cb-4ab0-402f-9b2e-14068b5ec7db"
 const WEBHOOK_SECRET = "test-webhook-secret"
 
 const { transactionService, financialService } = vi.hoisted(() => ({

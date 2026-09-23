@@ -1,4 +1,5 @@
 import { env } from "../../../config/env.js"
+import { createAIParser } from "../ai/ai.factory.js"
 import { chatMessageRepository, telegramUpdateRepository } from "../index.js"
 import { TelegramClient } from "./telegram.client.js"
 import { TelegramHandler } from "./telegram.handler.js"
@@ -12,6 +13,7 @@ const telegramClient = new TelegramClient()
 const telegramHandler = new TelegramHandler(
   telegramClient,
   chatMessageRepository,
+  createAIParser(),
 )
 
 export const telegramWebhook = createTelegramWebhook({

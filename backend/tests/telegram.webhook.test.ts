@@ -1,7 +1,10 @@
 import Fastify from "fastify"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createTelegramWebhook } from "../src/modules/telegram/telegram.webhook.factory.js"
+import {
+  createTelegramWebhook,
+  type TelegramWebhookDeps,
+} from "../src/modules/telegram/telegram.webhook.factory.js"
 
 const WEBHOOK_SECRET = "test-webhook-secret"
 
@@ -55,8 +58,10 @@ describe("telegramWebhook", () => {
       "/api/webhooks/telegram",
       createTelegramWebhook({
         webhookSecret: WEBHOOK_SECRET,
-        telegramUpdateRepository,
-        telegramHandler,
+        telegramUpdateRepository:
+          telegramUpdateRepository as TelegramWebhookDeps["telegramUpdateRepository"],
+        telegramHandler:
+          telegramHandler as TelegramWebhookDeps["telegramHandler"],
       }),
     )
 

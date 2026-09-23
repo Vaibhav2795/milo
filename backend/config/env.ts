@@ -5,12 +5,31 @@ dotenv.config({
   quiet: process.env.NODE_ENV === "test" || process.env.DOTENV_CONFIG_QUIET === "true",
 })
 
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((value) => {
+    const trimmed = value?.trim()
+    return trimmed ? trimmed : undefined
+  })
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
 
   TELEGRAM_BOT_TOKEN: z.string().min(1),
   TELEGRAM_WEBHOOK_SECRET: z.string().min(1),
   TELEGRAM_WEBHOOK_URL: z.string().url(),
+
+  AI_PROVIDER: z.enum(["openai", "deepseek", "gemini"]).optional(),
+
+  OPENAI_API_KEY: optionalSecret,
+  OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
+
+  DEEPSEEK_API_KEY: optionalSecret,
+  DEEPSEEK_MODEL: z.string().min(1).default("deepseek-chat"),
+
+  GEMINI_API_KEY: optionalSecret,
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
 
   PORT: z.coerce.number().int().positive().default(4000),
 

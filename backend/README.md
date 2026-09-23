@@ -1,6 +1,6 @@
 # Paisa AI
 
-Expense tracking backend with a REST API and Telegram bot. Current POC uses a deterministic command parser (no AI yet).
+Expense tracking backend with a REST API and Telegram bot. Slash commands stay deterministic. Free-form messages use an optional AI provider.
 
 ```
 Paisa AI
@@ -8,8 +8,8 @@ Paisa AI
 ├── Telegram webhook  secret-validated, idempotent updates
 ├── PostgreSQL        source of truth
 ├── Prisma            schema + migrations + client
-├── deterministic POC parser
-│                   /expense /income /transfer /summary /transactions
+├── deterministic parser   /start /expense /income /transfer /summary /transactions
+├── optional AI providers  Gemini, OpenAI, DeepSeek (free-form text only)
 └── financial APIs    monthly summary, categories, merchants
 ```
 
@@ -54,6 +54,13 @@ See `.env.example`:
 | `TELEGRAM_WEBHOOK_URL` | Public HTTPS webhook URL |
 | `PORT` | HTTP port (default `4000`) |
 | `NODE_ENV` | `development` \| `test` \| `production` |
+| `AI_PROVIDER` | Optional: `gemini`, `openai`, or `deepseek` |
+| `GEMINI_API_KEY` | Required only when `AI_PROVIDER=gemini` |
+| `GEMINI_MODEL` | Default `gemini-3.1-flash-lite` |
+| `OPENAI_API_KEY` | Required only when `AI_PROVIDER=openai` |
+| `OPENAI_MODEL` | Default `gpt-4o-mini` |
+| `DEEPSEEK_API_KEY` | Required only when `AI_PROVIDER=deepseek` |
+| `DEEPSEEK_MODEL` | Default `deepseek-chat` |
 
 ## Telegram webhook
 
@@ -74,7 +81,9 @@ npm run telegram:webhook:delete
 
 Telegram sends `X-Telegram-Bot-Api-Secret-Token`; mismatches return `401`.
 
-### Bot commands (POC)
+### Bot commands
+
+Slash commands are parsed deterministically and are never sent to a model:
 
 ```
 /start
@@ -84,6 +93,12 @@ Telegram sends `X-Telegram-Bot-Api-Secret-Token`; mismatches return `401`.
 /summary
 /transactions
 ```
+
+A malformed command such as `/expense 450` stays on that parser and returns a command hint.
+
+Free-form text, such as "spent 450 on Swiggy", is sent to the configured provider. Gemini, OpenAI, and DeepSeek are supported. Leave `AI_PROVIDER` unset and those messages get "AI understanding isn't enabled yet." The app still starts, and slash commands keep working.
+
+Model output is validated with the Zod `FinancialIntent` schema. Invalid JSON, amounts, or shapes become `UNKNOWN`. Tests mock the provider HTTP calls and do not contact Gemini, OpenAI, or DeepSeek.
 
 ### Idempotency
 

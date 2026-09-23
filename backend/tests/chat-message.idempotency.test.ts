@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest"
 
+import { AIParser } from "../src/modules/ai/ai.parser.js"
 import { ChatMessageRepository } from "../src/modules/telegram/chat-message.repository.js"
 import { TelegramHandler } from "../src/modules/telegram/telegram.handler.js"
 import type { TelegramClient } from "../src/modules/telegram/telegram.client.js"
 
-const { userService, transactionService, financialService } = vi.hoisted(() => ({
+const { userService, transactionService, financialService, categoryService } =
+  vi.hoisted(() => ({
   userService: {
     getOrCreateTelegramUser: vi.fn(),
   },
@@ -15,12 +17,20 @@ const { userService, transactionService, financialService } = vi.hoisted(() => (
     getMonthlySummary: vi.fn(),
     getRecentTransactions: vi.fn(),
   },
+  categoryService: {
+    getCategoryBySlug: vi.fn().mockResolvedValue({
+      id: "category-food",
+      name: "Food",
+      slug: "food",
+    }),
+  },
 }))
 
 vi.mock("../src/modules/index.js", () => ({
   userService,
   transactionService,
   financialService,
+  categoryService,
 }))
 
 function makeMessage(overrides: Record<string, unknown> = {}) {
@@ -91,6 +101,7 @@ describe("ChatMessage idempotency", () => {
     const handler = new TelegramHandler(
       telegramClient as unknown as TelegramClient,
       chatMessageRepository as never,
+      new AIParser(null),
     )
 
     await handler.handleMessage(makeMessage())
@@ -125,6 +136,7 @@ describe("ChatMessage idempotency", () => {
     const handler = new TelegramHandler(
       telegramClient as unknown as TelegramClient,
       chatMessageRepository as never,
+      new AIParser(null),
     )
 
     await handler.handleMessage(makeMessage())
