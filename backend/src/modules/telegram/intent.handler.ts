@@ -1,8 +1,20 @@
-import { categoryService, financialService, transactionService } from "../index.js"
+import {
+  budgetService,
+  categoryService,
+  financialService,
+  preferencesService,
+  transactionService,
+} from "../index.js"
 import type {
+  CreateBudgetIntent,
   CreateTransactionIntent,
   CreateTransactionsIntent,
+  GetBudgetIntent,
+  GetBudgetStatusIntent,
+  UpdateBudgetIntent,
 } from "../ai/ai.types.js"
+import { BudgetConflictError } from "../budgets/budget.errors.js"
+import type { BudgetView } from "../budgets/budget.types.js"
 import { inferCategorySlug } from "../categories/category.inference.js"
 import type { RoutedIntent } from "./message.router.js"
 import type { TelegramMessage } from "./telegram.types.js"
@@ -26,7 +38,7 @@ export async function handleIntent(
   switch (intent.intent) {
     case "START":
       return [
-        "Hi! I'm Paisa AI 👋",
+        "Hi! I'm Milo 👋",
         "",
         "For now I'm running in POC mode.",
         "",
@@ -54,11 +66,23 @@ export async function handleIntent(
       )
 
       return formatSummaryReply(
-        replyLanguage(intent.language),
+        await replyLanguage(context.userId, intent.language),
         now.getUTCMonth(),
         summary,
       )
     }
+
+    case "GET_BUDGET":
+      return budgetLookupReply(intent, context.userId, "budget")
+
+    case "GET_BUDGET_STATUS":
+      return budgetLookupReply(intent, context.userId, "status")
+
+    case "CREATE_BUDGET":
+      return createBudgetReply(intent, context.userId)
+
+    case "UPDATE_BUDGET":
+      return updateBudgetReply(intent, context.userId)
 
     case "GET_TRANSACTIONS": {
       const transactions = await financialService.getRecentTransactions(
@@ -98,7 +122,7 @@ async function createTransactionReply(
 ): Promise<string> {
   const transaction = await createTransactionFromDraft(intent, userId, message)
   const label = intent.merchant?.trim() || "Unknown"
-  const language = replyLanguage(intent.language)
+  const language = await replyLanguage(userId, intent.language)
   const amount = transaction.amount.toString()
 
   if (intent.type === "INCOME") {
@@ -137,7 +161,7 @@ async function createTransactionsReply(
   userId: string,
   message: TelegramMessage,
 ): Promise<string> {
-  const language = replyLanguage(intent.language)
+  const language = await replyLanguage(userId, intent.language)
   const created = []
 
   for (const draft of intent.transactions) {
@@ -185,11 +209,296 @@ async function createTransactionFromDraft(
   })
 }
 
+async function budgetLookupReply(
+  intent: GetBudgetIntent | GetBudgetStatusIntent,
+  userId: string,
+  mode: "budget" | "status",
+): Promise<string> {
+  const language = await replyLanguage(userId, intent.language)
+  const category = await findCategory(intent.category)
+
+  if (!category) {
+    return missingCategoryReply(language, intent.category)
+  }
+
+  const budget = await findUserBudget(userId, category.id)
+
+  if (mode === "budget") {
+    if (!budget) {
+      return missingBudgetReply(language, category.name)
+    }
+
+    return formatBudgetReply(language, budget)
+  }
+
+  const spent = await categorySpending(userId, category.id)
+
+  if (!budget) {
+    return formatSpendingWithoutBudgetReply(language, category.name, spent)
+  }
+
+  return formatBudgetStatusReply(language, budget)
+}
+
+async function categorySpending(userId: string, categoryId: string): Promise<string> {
+  const now = new Date()
+  const categories = await financialService.getCategorySummary(
+    userId,
+    now.getUTCFullYear(),
+    now.getUTCMonth() + 1,
+  )
+  const match = categories.find((category) => category.categoryId === categoryId)
+
+  return match?.amount.toString() ?? "0"
+}
+
+async function createBudgetReply(
+  intent: CreateBudgetIntent,
+  userId: string,
+): Promise<string> {
+  const language = await replyLanguage(userId, intent.language)
+  const category = await findCategory(intent.category)
+
+  if (!category) {
+    return missingCategoryReply(language, intent.category)
+  }
+
+  const existing = await findUserBudget(userId, category.id)
+
+  if (existing) {
+    return budgetExistsReply(language, category.name)
+  }
+
+  const now = new Date()
+  const startDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+  const endDate = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0, 23, 59, 59, 999),
+  )
+
+  try {
+    const budget = await budgetService.createBudget({
+      userId,
+      categoryId: category.id,
+      amount: intent.amount,
+      currency: "INR",
+      period: "MONTHLY",
+      startDate,
+      endDate,
+    })
+
+    return budgetSavedReply(language, "created", category.name, budget.amount)
+  } catch (error) {
+    if (error instanceof BudgetConflictError) {
+      return budgetExistsReply(language, category.name)
+    }
+
+    throw error
+  }
+}
+
+async function updateBudgetReply(
+  intent: UpdateBudgetIntent,
+  userId: string,
+): Promise<string> {
+  const language = await replyLanguage(userId, intent.language)
+  const category = await findCategory(intent.category)
+
+  if (!category) {
+    return missingCategoryReply(language, intent.category)
+  }
+
+  const existing = await findUserBudget(userId, category.id)
+
+  if (!existing) {
+    return missingBudgetReply(language, category.name)
+  }
+
+  const budget = await budgetService.updateBudget(userId, existing.id, {
+    amount: intent.amount,
+  })
+
+  if (!budget) {
+    return missingBudgetReply(language, category.name)
+  }
+
+  return budgetSavedReply(language, "updated", category.name, budget.amount)
+}
+
+async function findCategory(name: string) {
+  const needle = name.trim().toLowerCase()
+  const categories = await categoryService.getCategories()
+
+  return (
+    categories.find(
+      (category) =>
+        category.name.toLowerCase() === needle || category.slug === needle,
+    ) ?? null
+  )
+}
+
+async function findUserBudget(userId: string, categoryId: string) {
+  const budgets = await budgetService.getBudgets(userId)
+
+  return budgets.find((budget) => budget.category.id === categoryId) ?? null
+}
+
+function formatBudgetReply(language: ReplyLanguage, budget: BudgetView): string {
+  const amount = formatInr({ toString: () => budget.amount })
+  const name = budget.category.name
+
+  switch (language) {
+    case "ENGLISH":
+      return `${name} budget: ${amount}`
+    case "HINDI":
+      return `${name} का बजट: ${amount}`
+    case "HINGLISH":
+      return `${name} ka budget: ${amount}`
+  }
+}
+
+function formatBudgetStatusReply(
+  language: ReplyLanguage,
+  budget: BudgetView,
+): string {
+  const amount = formatInr({ toString: () => budget.amount })
+  const spent = formatInr({ toString: () => budget.spent })
+  const remaining = formatInr({ toString: () => budget.remaining })
+  const name = budget.category.name
+  const percentage = Number.isInteger(budget.percentage)
+    ? String(budget.percentage)
+    : budget.percentage.toFixed(1)
+
+  if (language === "HINDI") {
+    return [
+      `${name} का बजट: ${amount}`,
+      `खर्च: ${spent}`,
+      `बाकी: ${remaining}`,
+      `उपयोग: ${percentage}%`,
+      budget.isOverBudget ? "आप बजट से ऊपर हैं।" : "आप बजट के अंदर हैं।",
+    ].join("\n")
+  }
+
+  if (language === "HINGLISH") {
+    return [
+      `${name} ka budget: ${amount}`,
+      `Spent: ${spent}`,
+      `Bacha: ${remaining}`,
+      `Used: ${percentage}%`,
+      budget.isOverBudget ? "Aap budget se upar hain." : "Aap budget ke andar hain.",
+    ].join("\n")
+  }
+
+  return [
+    `${name} budget: ${amount}`,
+    `Spent: ${spent}`,
+    `Remaining: ${remaining}`,
+    `Used: ${percentage}%`,
+    budget.isOverBudget ? "You're over budget." : "You're within budget.",
+  ].join("\n")
+}
+
+function missingCategoryReply(language: ReplyLanguage, category: string): string {
+  switch (language) {
+    case "ENGLISH":
+      return `I couldn't find a ${category} category.`
+    case "HINDI":
+      return `${category} कैटेगरी नहीं मिली।`
+    case "HINGLISH":
+      return `${category} category nahi mili.`
+  }
+}
+
+function formatSpendingWithoutBudgetReply(
+  language: ReplyLanguage,
+  category: string,
+  spent: string,
+): string {
+  const amount = formatInr({ toString: () => spent })
+  const hasSpent = spent !== "0" && !/^0(?:\.0+)?$/.test(spent)
+  const missingBudget = missingBudgetReply(language, category)
+
+  if (language === "HINDI") {
+    const spending = hasSpent
+      ? `आपने इस महीने ${category} पर ${amount} खर्च किए हैं।`
+      : `आपने इस महीने ${category} पर कुछ खर्च नहीं किया।`
+
+    return `${spending}\n${missingBudget}`
+  }
+
+  if (language === "HINGLISH") {
+    const spending = hasSpent
+      ? `Aapne is month ${category} pe ${amount} kharch kiye hain.`
+      : `Aapne is month ${category} pe kuch kharch nahi kiya.`
+
+    return `${spending}\n${missingBudget}`
+  }
+
+  const spending = hasSpent
+    ? `You've spent ${amount} on ${category} this month.`
+    : `You haven't spent anything on ${category} this month.`
+
+  return `${spending}\n${missingBudget}`
+}
+
+function missingBudgetReply(language: ReplyLanguage, category: string): string {
+  switch (language) {
+    case "ENGLISH":
+      return `You don't have a ${category} budget yet.`
+    case "HINDI":
+      return `आपका ${category} बजट सेट नहीं है।`
+    case "HINGLISH":
+      return `Aapka ${category} budget set nahi hai.`
+  }
+}
+
+function budgetExistsReply(language: ReplyLanguage, category: string): string {
+  switch (language) {
+    case "ENGLISH":
+      return `You already have a ${category} budget. Tell me the new amount to update it.`
+    case "HINDI":
+      return `${category} का बजट पहले से है। नया अमाउंट बताएं।`
+    case "HINGLISH":
+      return `${category} ka budget pehle se hai. Naya amount batao.`
+  }
+}
+
+function budgetSavedReply(
+  language: ReplyLanguage,
+  action: "created" | "updated",
+  category: string,
+  amount: string,
+): string {
+  const formatted = formatInr({ toString: () => amount })
+
+  if (language === "HINDI") {
+    return action === "created"
+      ? `${category} का बजट ${formatted} सेट कर दिया।`
+      : `${category} का बजट ${formatted} अपडेट कर दिया।`
+  }
+
+  if (language === "HINGLISH") {
+    return action === "created"
+      ? `${category} ka budget ${formatted} set kar diya.`
+      : `${category} ka budget ${formatted} update kar diya.`
+  }
+
+  return action === "created"
+    ? `${category} budget set to ${formatted}.`
+    : `${category} budget updated to ${formatted}.`
+}
+
 type ReplyLanguage = "ENGLISH" | "HINDI" | "HINGLISH"
 
-function replyLanguage(
+async function replyLanguage(
+  userId: string,
   language: ReplyLanguage | undefined,
-): ReplyLanguage {
+): Promise<ReplyLanguage> {
+  const saved = await preferencesService.find(userId)
+
+  if (saved) {
+    return saved.language
+  }
+
   return language ?? "HINGLISH"
 }
 

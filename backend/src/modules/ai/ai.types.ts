@@ -14,6 +14,23 @@ export type CreateTransactionsIntent = Extract<
 
 export type TransactionIntentType = CreateTransactionIntent["type"]
 
+export type GetBudgetIntent = Extract<FinancialIntentResult, { intent: "GET_BUDGET" }>
+
+export type GetBudgetStatusIntent = Extract<
+  FinancialIntentResult,
+  { intent: "GET_BUDGET_STATUS" }
+>
+
+export type CreateBudgetIntent = Extract<
+  FinancialIntentResult,
+  { intent: "CREATE_BUDGET" }
+>
+
+export type UpdateBudgetIntent = Extract<
+  FinancialIntentResult,
+  { intent: "UPDATE_BUDGET" }
+>
+
 export type SummaryIntent = Extract<FinancialIntentResult, { intent: "GET_SUMMARY" }>
 
 export type TransactionsIntent = Extract<

@@ -1,4 +1,4 @@
-# Paisa AI — API Reference
+# Milo — API Reference
 
 Base URL (local): `http://localhost:4000`
 

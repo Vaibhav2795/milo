@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from "fastify"
 
-import { financialService } from "../modules/index.js"
+import { financialService, insightsService } from "../modules/index.js"
 import { financialQuerySchema } from "../modules/financial/financial.schemas.js"
 
 function resolvePeriod(input: { year?: number; month?: number }) {
@@ -100,6 +100,26 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
           transactionCount: item.transactionCount,
         }))
         .sort((a, b) => Number(b.amount) - Number(a.amount)),
+    })
+  })
+
+  app.get("/api/financial/insights", async (request, reply) => {
+    const parsed = financialQuerySchema.safeParse(request.query)
+
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid query parameters",
+          details: parsed.error.flatten(),
+        },
+      })
+    }
+
+    const insights = await insightsService.getInsights(parsed.data.userId)
+
+    return reply.send({
+      data: insights,
     })
   })
 }

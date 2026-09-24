@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-describe("Paisa AI", () => {
+describe("Milo", () => {
   it("should run tests", () => {
     expect(true).toBe(true)
   })

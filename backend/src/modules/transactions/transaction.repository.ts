@@ -155,6 +155,30 @@ export class TransactionRepository {
     })
   }
 
+  async sumExpensesInRange(input: {
+    userId: string
+    categoryId: string
+    startDate: Date
+    endDate: Date
+  }) {
+    const result = await this.prisma.transaction.aggregate({
+      where: {
+        userId: input.userId,
+        categoryId: input.categoryId,
+        type: "EXPENSE",
+        transactionDate: {
+          gte: input.startDate,
+          lte: input.endDate,
+        },
+      },
+      _sum: {
+        amount: true,
+      },
+    })
+
+    return result._sum.amount ?? new Prisma.Decimal(0)
+  }
+
   async delete(userId: string, transactionId: string) {
     return this.prisma.transaction.deleteMany({
       where: {

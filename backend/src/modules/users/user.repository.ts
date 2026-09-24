@@ -4,6 +4,12 @@ import type { PreferredLanguage, UpsertTelegramUserInput } from "./user.types.js
 export class UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
+  async findById(id: string) {
+    return this.prisma.user.findUnique({
+      where: { id },
+    })
+  }
+
   async findByTelegramUserId(telegramUserId: string) {
     return this.prisma.user.findUnique({
       where: {

@@ -79,6 +79,71 @@ const categories = [
     slug: "other",
     icon: "📦",
   },
+  {
+    name: "Fitness",
+    slug: "fitness",
+    icon: "💪",
+  },
+  {
+    name: "Finance",
+    slug: "finance",
+    icon: "🏦",
+  },
+  {
+    name: "Rent",
+    slug: "rent",
+    icon: "🏠",
+  },
+  {
+    name: "Education",
+    slug: "education",
+    icon: "📚",
+  },
+  {
+    name: "Government",
+    slug: "government",
+    icon: "🧾",
+  },
+  {
+    name: "Pets",
+    slug: "pets",
+    icon: "🐶",
+  },
+  {
+    name: "Personal Care",
+    slug: "personal-care",
+    icon: "💇",
+  },
+  {
+    name: "Home Services",
+    slug: "home-services",
+    icon: "🔧",
+  },
+  {
+    name: "Gifts",
+    slug: "gifts",
+    icon: "🎁",
+  },
+  {
+    name: "Software",
+    slug: "software",
+    icon: "💻",
+  },
+  {
+    name: "Work",
+    slug: "work",
+    icon: "🧑‍💼",
+  },
+  {
+    name: "Transfers",
+    slug: "transfers",
+    icon: "💸",
+  },
+  {
+    name: "Vehicle",
+    slug: "vehicle",
+    icon: "🚗",
+  },
 ]
 
 async function main() {

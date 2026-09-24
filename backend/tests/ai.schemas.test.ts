@@ -180,6 +180,50 @@ describe("financialIntentSchema", () => {
     expect(parsed.success).toBe(false)
   })
 
+  it.each([
+    ["GET_BUDGET", { category: "food" }],
+    ["GET_BUDGET_STATUS", { category: "shopping" }],
+  ] as const)("accepts %s", (intent, fields) => {
+    expect(
+      financialIntentSchema.safeParse({
+        intent,
+        language: "ENGLISH",
+        ...fields,
+      }).success,
+    ).toBe(true)
+  })
+
+  it("requires a category and amount for CREATE_BUDGET and UPDATE_BUDGET", () => {
+    expect(
+      financialIntentSchema.safeParse({
+        intent: "CREATE_BUDGET",
+        language: "HINDI",
+        category: "food",
+        amount: "10000",
+      }).success,
+    ).toBe(true)
+    expect(
+      financialIntentSchema.safeParse({
+        intent: "UPDATE_BUDGET",
+        language: "HINGLISH",
+        category: "food",
+        amount: "15000",
+      }).success,
+    ).toBe(true)
+    expect(
+      financialIntentSchema.safeParse({
+        intent: "CREATE_BUDGET",
+        category: "food",
+      }).success,
+    ).toBe(false)
+    expect(
+      financialIntentSchema.safeParse({
+        intent: "UPDATE_BUDGET",
+        amount: "15000",
+      }).success,
+    ).toBe(false)
+  })
+
   it("still accepts GET_SUMMARY, GET_TRANSACTIONS, and UNKNOWN", () => {
     expect(financialIntentSchema.safeParse({ intent: "GET_SUMMARY" }).success).toBe(
       true,

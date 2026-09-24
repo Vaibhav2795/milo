@@ -11,6 +11,16 @@ import { CategoryService } from "./categories/category.service.js"
 
 import { FinancialService } from "./financial/financial.service.js"
 
+import { BudgetRepository } from "./budgets/budget.repository.js"
+import { BudgetService } from "./budgets/budget.service.js"
+
+import { DashboardService } from "./dashboard/dashboard.service.js"
+
+import { InsightsService } from "./insights/insights.service.js"
+
+import { PreferencesRepository } from "./preferences/preferences.repository.js"
+import { PreferencesService } from "./preferences/preferences.service.js"
+
 import { TelegramUpdateRepository } from "./telegram/telegram.update.repository.js"
 import { ChatMessageRepository } from "./telegram/chat-message.repository.js"
 
@@ -29,3 +39,29 @@ export const transactionService = new TransactionService(transactionRepository)
 export const categoryService = new CategoryService(categoryRepository)
 
 export const financialService = new FinancialService(prisma)
+
+const budgetRepository = new BudgetRepository(prisma)
+
+export const budgetService = new BudgetService(
+  budgetRepository,
+  categoryService,
+  transactionRepository,
+)
+
+export const dashboardService = new DashboardService(
+  financialService,
+  budgetService,
+  transactionService,
+)
+
+export const insightsService = new InsightsService(
+  financialService,
+  budgetService,
+)
+
+const preferencesRepository = new PreferencesRepository(prisma)
+
+export const preferencesService = new PreferencesService(
+  preferencesRepository,
+  userRepository,
+)

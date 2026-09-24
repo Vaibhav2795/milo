@@ -14,6 +14,9 @@ vi.mock("../src/modules/index.js", () => ({
   transactionService: {},
   financialService,
   categoryService: {},
+  preferencesService: {
+    find: vi.fn().mockResolvedValue(null),
+  },
 }))
 
 const message: TelegramMessage = {

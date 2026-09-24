@@ -7,6 +7,10 @@ import { healthRoute } from "./routes/health.route.js"
 import { telegramWebhookRoute } from "./routes/telegram-webhook.route.js"
 import { transactionsRoute } from "./routes/transactions.route.js"
 import { financialRoute } from "./routes/financial.route.js"
+import { budgetsRoute } from "./routes/budgets.route.js"
+import { dashboardRoute } from "./routes/dashboard.route.js"
+import { preferencesRoute } from "./routes/preferences.route.js"
+import { categoriesRoute } from "./routes/categories.route.js"
 
 export function buildApp() {
   const isTest = process.env.NODE_ENV === "test"
@@ -53,6 +57,10 @@ export function buildApp() {
   app.register(telegramWebhookRoute)
   app.register(transactionsRoute)
   app.register(financialRoute)
+  app.register(budgetsRoute)
+  app.register(dashboardRoute)
+  app.register(preferencesRoute)
+  app.register(categoriesRoute)
 
   app.setErrorHandler((error: unknown, request, reply) => {
     request.log.error(

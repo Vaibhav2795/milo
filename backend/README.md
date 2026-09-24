@@ -1,9 +1,9 @@
-# Paisa AI
+# Milo
 
 Expense tracking backend with a REST API and Telegram bot. Slash commands stay deterministic. Free-form messages use an optional AI provider.
 
 ```
-Paisa AI
+Milo
 ├── REST API          Fastify (transactions + financial summaries)
 ├── Telegram webhook  secret-validated, idempotent updates
 ├── PostgreSQL        source of truth

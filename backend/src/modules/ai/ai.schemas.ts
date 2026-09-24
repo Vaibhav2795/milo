@@ -26,9 +26,42 @@ const createTransactionsIntentSchema = z.object({
   transactions: z.array(transactionFieldsSchema).min(1),
 })
 
+const budgetCategorySchema = z.string().trim().min(1)
+const budgetAmountSchema = z.string().regex(/^\d+(\.\d{1,2})?$/)
+
+const getBudgetIntentSchema = z.object({
+  intent: z.literal("GET_BUDGET"),
+  language: messageLanguageSchema.optional(),
+  category: budgetCategorySchema,
+})
+
+const getBudgetStatusIntentSchema = z.object({
+  intent: z.literal("GET_BUDGET_STATUS"),
+  language: messageLanguageSchema.optional(),
+  category: budgetCategorySchema,
+})
+
+const createBudgetIntentSchema = z.object({
+  intent: z.literal("CREATE_BUDGET"),
+  language: messageLanguageSchema.optional(),
+  category: budgetCategorySchema,
+  amount: budgetAmountSchema,
+})
+
+const updateBudgetIntentSchema = z.object({
+  intent: z.literal("UPDATE_BUDGET"),
+  language: messageLanguageSchema.optional(),
+  category: budgetCategorySchema,
+  amount: budgetAmountSchema,
+})
+
 export const financialIntentSchema = z.discriminatedUnion("intent", [
   createTransactionIntentSchema,
   createTransactionsIntentSchema,
+  getBudgetIntentSchema,
+  getBudgetStatusIntentSchema,
+  createBudgetIntentSchema,
+  updateBudgetIntentSchema,
 
   z.object({
     intent: z.literal("GET_SUMMARY"),

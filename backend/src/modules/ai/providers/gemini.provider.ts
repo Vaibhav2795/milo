@@ -74,6 +74,56 @@ const responseSchema = {
     {
       type: "object",
       properties: {
+        intent: { type: "string", enum: ["GET_BUDGET"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+        category: { type: "string" },
+      },
+      required: ["intent", "language", "category"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_BUDGET_STATUS"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+        category: { type: "string" },
+      },
+      required: ["intent", "language", "category"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["CREATE_BUDGET"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+        category: { type: "string" },
+        amount: { type: "string" },
+      },
+      required: ["intent", "language", "category", "amount"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["UPDATE_BUDGET"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+        category: { type: "string" },
+        amount: { type: "string" },
+      },
+      required: ["intent", "language", "category", "amount"],
+    },
+    {
+      type: "object",
+      properties: {
         intent: { type: "string", enum: ["GET_SUMMARY"] },
         language: {
           type: "string",

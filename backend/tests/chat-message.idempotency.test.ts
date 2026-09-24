@@ -5,7 +5,7 @@ import { ChatMessageRepository } from "../src/modules/telegram/chat-message.repo
 import { TelegramHandler } from "../src/modules/telegram/telegram.handler.js"
 import type { TelegramClient } from "../src/modules/telegram/telegram.client.js"
 
-const { userService, transactionService, financialService, categoryService } =
+const { userService, transactionService, financialService, categoryService, preferencesService } =
   vi.hoisted(() => ({
   userService: {
     getOrCreateTelegramUser: vi.fn(),
@@ -24,6 +24,9 @@ const { userService, transactionService, financialService, categoryService } =
       slug: "food",
     }),
   },
+  preferencesService: {
+    find: vi.fn().mockResolvedValue(null),
+  },
 }))
 
 vi.mock("../src/modules/index.js", () => ({
@@ -31,6 +34,7 @@ vi.mock("../src/modules/index.js", () => ({
   transactionService,
   financialService,
   categoryService,
+  preferencesService,
 }))
 
 function makeMessage(overrides: Record<string, unknown> = {}) {

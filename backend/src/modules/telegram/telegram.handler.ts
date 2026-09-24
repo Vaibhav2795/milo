@@ -19,7 +19,7 @@ export class TelegramHandler {
       if (message.chat.id) {
         await this.telegramClient.sendMessage(
           message.chat.id,
-          "Paisa AI currently works only in private chats.",
+          "Milo currently works only in private chats.",
         )
       }
 

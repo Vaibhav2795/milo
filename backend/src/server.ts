@@ -13,7 +13,7 @@ async function start() {
       host: "0.0.0.0",
     })
 
-    app.log.info(`Paisa AI running on port ${env.PORT}`)
+    app.log.info(`Milo running on port ${env.PORT}`)
   } catch (error) {
     app.log.error(error, "Failed to start server")
 

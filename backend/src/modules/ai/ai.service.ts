@@ -33,15 +33,29 @@ For every transaction object:
 - transactionDate is required. Use an ISO-8601 UTC datetime ending in Z only when the user names a specific calendar date. Otherwise use null.
 
 Other allowed objects:
+{"intent":"GET_BUDGET","language":"ENGLISH"|"HINDI"|"HINGLISH","category":"<category name>"}
+{"intent":"GET_BUDGET_STATUS","language":"ENGLISH"|"HINDI"|"HINGLISH","category":"<category name>"}
+{"intent":"CREATE_BUDGET","language":"ENGLISH"|"HINDI"|"HINGLISH","category":"<category name>","amount":"<digits with optional 2 decimal places>"}
+{"intent":"UPDATE_BUDGET","language":"ENGLISH"|"HINDI"|"HINGLISH","category":"<category name>","amount":"<digits with optional 2 decimal places>"}
 {"intent":"GET_SUMMARY","language":"ENGLISH"|"HINDI"|"HINGLISH"}
 {"intent":"GET_TRANSACTIONS"}
 {"intent":"UNKNOWN"}
+
+Budget rules:
+- Asking what a category budget is, such as "What's my food budget?", is GET_BUDGET.
+- Asking how much was spent, how much is left, or whether a category budget is over, is GET_BUDGET_STATUS.
+- Setting a new category budget, such as "Set my food budget to 10000", is CREATE_BUDGET.
+- Changing an existing category budget amount, such as "Increase my food budget to 15000", is UPDATE_BUDGET.
+- CREATE_BUDGET and UPDATE_BUDGET require both category and amount. If either is missing, return {"intent":"UNKNOWN"}.
+- GET_BUDGET and GET_BUDGET_STATUS require category. If the category is missing, return {"intent":"UNKNOWN"}.
+- category is the category name from the message, such as "food" or "shopping". Do not invent a category.
+- Do not query or invent budget totals. Return the intent only.
 
 Rules:
 - Money spent, paid, or bought is EXPENSE.
 - Money received, earned, or paid to the user is INCOME.
 - Money sent, transferred, or given to someone else is TRANSFER.
-- Questions about spending or a monthly summary are GET_SUMMARY.
+- Questions about overall spending or a monthly summary, without a category budget, are GET_SUMMARY.
 - Requests to list or show transactions are GET_TRANSACTIONS.
 - Anything else, including "hello", is UNKNOWN.
 - Never invent an amount, merchant, transaction type, or date.
@@ -63,6 +77,14 @@ Examples:
 "I received 120000 salary" -> {"intent":"CREATE_TRANSACTION","language":"ENGLISH","type":"INCOME","amount":"120000","merchant":"salary","currency":"INR","transactionDate":null}
 "sent 5000 to mom" -> {"intent":"CREATE_TRANSACTION","language":"ENGLISH","type":"TRANSFER","amount":"5000","merchant":"mom","currency":"INR","transactionDate":null}
 "received 50000 salary and transferred 500 to mom" -> {"intent":"CREATE_TRANSACTIONS","language":"ENGLISH","transactions":[{"type":"INCOME","amount":"50000","merchant":"Salary","currency":"INR","transactionDate":null},{"type":"TRANSFER","amount":"500","merchant":"Mom","currency":"INR","transactionDate":null}]}
+"What's my food budget?" -> {"intent":"GET_BUDGET","language":"ENGLISH","category":"food"}
+"How much have I spent on food?" -> {"intent":"GET_BUDGET_STATUS","language":"ENGLISH","category":"food"}
+"How much food budget is left?" -> {"intent":"GET_BUDGET_STATUS","language":"ENGLISH","category":"food"}
+"Am I over my shopping budget?" -> {"intent":"GET_BUDGET_STATUS","language":"ENGLISH","category":"shopping"}
+"Set my food budget to 10000" -> {"intent":"CREATE_BUDGET","language":"ENGLISH","category":"food","amount":"10000"}
+"Increase my food budget to 15000" -> {"intent":"UPDATE_BUDGET","language":"ENGLISH","category":"food","amount":"15000"}
+"मेरा फूड बजट क्या है?" -> {"intent":"GET_BUDGET","language":"HINDI","category":"food"}
+"food budget kitna bacha hai?" -> {"intent":"GET_BUDGET_STATUS","language":"HINGLISH","category":"food"}
 "hello" -> {"intent":"UNKNOWN"}`
 
 export class AIService {

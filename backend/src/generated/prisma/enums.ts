@@ -69,3 +69,10 @@ export const TelegramUpdateStatus = {
 } as const
 
 export type TelegramUpdateStatus = (typeof TelegramUpdateStatus)[keyof typeof TelegramUpdateStatus]
+
+
+export const BudgetPeriod = {
+  MONTHLY: 'MONTHLY'
+} as const
+
+export type BudgetPeriod = (typeof BudgetPeriod)[keyof typeof BudgetPeriod]
