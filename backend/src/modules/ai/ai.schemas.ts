@@ -55,6 +55,46 @@ const updateBudgetIntentSchema = z.object({
   amount: budgetAmountSchema,
 })
 
+const recurringFrequencySchema = z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"])
+
+const recurringTransactionFieldsSchema = z.object({
+  type: z.enum(["EXPENSE", "INCOME", "TRANSFER"]),
+  amount: z.string().regex(/^\d+(\.\d{1,2})?$/),
+  merchant: z.string().nullable(),
+  category: z.string().nullable(),
+  frequency: recurringFrequencySchema,
+  currency: z.string().length(3).default("INR"),
+  startDate: z.string().datetime().nullable().optional(),
+  endDate: z.string().datetime().nullable().optional(),
+  nextRunDate: z.string().datetime().nullable().optional(),
+})
+
+const createRecurringIntentSchema = z.object({
+  intent: z.literal("CREATE_RECURRING_TRANSACTION"),
+  language: messageLanguageSchema.optional(),
+  transaction: recurringTransactionFieldsSchema,
+})
+
+const getRecurringIntentSchema = z.object({
+  intent: z.literal("GET_RECURRING_TRANSACTIONS"),
+  language: messageLanguageSchema.optional(),
+})
+
+const updateRecurringIntentSchema = z.object({
+  intent: z.literal("UPDATE_RECURRING_TRANSACTION"),
+  language: messageLanguageSchema.optional(),
+  merchant: z.string().trim().min(1),
+  isActive: z.boolean().nullable().optional(),
+  amount: budgetAmountSchema.nullable().optional(),
+  nextRunDate: z.string().datetime().nullable().optional(),
+})
+
+const deleteRecurringIntentSchema = z.object({
+  intent: z.literal("DELETE_RECURRING_TRANSACTION"),
+  language: messageLanguageSchema.optional(),
+  merchant: z.string().trim().min(1),
+})
+
 export const financialIntentSchema = z.discriminatedUnion("intent", [
   createTransactionIntentSchema,
   createTransactionsIntentSchema,
@@ -62,6 +102,10 @@ export const financialIntentSchema = z.discriminatedUnion("intent", [
   getBudgetStatusIntentSchema,
   createBudgetIntentSchema,
   updateBudgetIntentSchema,
+  createRecurringIntentSchema,
+  getRecurringIntentSchema,
+  updateRecurringIntentSchema,
+  deleteRecurringIntentSchema,
 
   z.object({
     intent: z.literal("GET_SUMMARY"),

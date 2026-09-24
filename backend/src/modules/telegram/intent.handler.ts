@@ -3,15 +3,19 @@ import {
   categoryService,
   financialService,
   preferencesService,
+  recurringTransactionService,
   transactionService,
 } from "../index.js"
 import type {
   CreateBudgetIntent,
+  CreateRecurringTransactionIntent,
   CreateTransactionIntent,
   CreateTransactionsIntent,
+  DeleteRecurringTransactionIntent,
   GetBudgetIntent,
   GetBudgetStatusIntent,
   UpdateBudgetIntent,
+  UpdateRecurringTransactionIntent,
 } from "../ai/ai.types.js"
 import { BudgetConflictError } from "../budgets/budget.errors.js"
 import type { BudgetView } from "../budgets/budget.types.js"
@@ -83,6 +87,18 @@ export async function handleIntent(
 
     case "UPDATE_BUDGET":
       return updateBudgetReply(intent, context.userId)
+
+    case "CREATE_RECURRING_TRANSACTION":
+      return createRecurringReply(intent, context.userId)
+
+    case "GET_RECURRING_TRANSACTIONS":
+      return listRecurringReply(context.userId, intent.language)
+
+    case "UPDATE_RECURRING_TRANSACTION":
+      return updateRecurringReply(intent, context.userId)
+
+    case "DELETE_RECURRING_TRANSACTION":
+      return deleteRecurringReply(intent, context.userId)
 
     case "GET_TRANSACTIONS": {
       const transactions = await financialService.getRecentTransactions(
@@ -489,6 +505,358 @@ function budgetSavedReply(
 
 type ReplyLanguage = "ENGLISH" | "HINDI" | "HINGLISH"
 
+async function createRecurringReply(
+  intent: CreateRecurringTransactionIntent,
+  userId: string,
+) {
+  const language = await replyLanguage(userId, intent.language)
+  const draft = intent.transaction
+  const category = await resolveRecurringCategory(draft.category, draft.merchant)
+  const startDate = draft.startDate
+    ? new Date(draft.startDate)
+    : await todayInUserTimezone(userId)
+  const nextRunDate = draft.nextRunDate ? new Date(draft.nextRunDate) : startDate
+  const endDate = draft.endDate ? new Date(draft.endDate) : null
+
+  const created = await recurringTransactionService.createRecurringTransaction({
+    userId,
+    categoryId: category?.id ?? null,
+    type: draft.type,
+    amount: draft.amount,
+    currency: draft.currency,
+    merchant: draft.merchant,
+    frequency: draft.frequency,
+    startDate,
+    nextRunDate,
+    endDate,
+  })
+
+  return formatRecurringCreatedReply(
+    language,
+    created.merchant ?? category?.name ?? "Recurring",
+    formatInr({ toString: () => created.amount.toString() }),
+    created.frequency,
+    created.nextRunDate,
+  )
+}
+
+async function listRecurringReply(
+  userId: string,
+  explicit: ReplyLanguage | undefined,
+) {
+  const language = await replyLanguage(userId, explicit)
+  const records = await recurringTransactionService.getRecurringTransactions({
+    userId,
+    isActive: true,
+  })
+
+  if (records.length === 0) {
+    return emptyRecurringReply(language)
+  }
+
+  const items = records.map((record) => ({
+    name: record.merchant ?? record.category?.name ?? "Recurring",
+    emoji: categoryEmoji(record.category?.name),
+    amount: formatInr({ toString: () => record.amount.toString() }),
+    frequency: frequencyLabel(language, record.frequency),
+    nextRun: formatScheduleDate(language, record.nextRunDate),
+  }))
+
+  const title =
+    language === "HINDI"
+      ? "आपके recurring payments:"
+      : language === "HINGLISH"
+        ? "Aapke recurring payments:"
+        : "Your recurring payments:"
+  const nextTitle =
+    language === "HINDI" ? "अगली तारीख:" : "Next runs:"
+
+  return [
+    title,
+    "",
+    ...items.map((item) => `${item.emoji} ${item.name} — ${item.amount} ${item.frequency}`),
+    "",
+    nextTitle,
+    ...items.map((item) => `${item.name} — ${item.nextRun}`),
+  ].join("\n")
+}
+
+async function updateRecurringReply(
+  intent: UpdateRecurringTransactionIntent,
+  userId: string,
+) {
+  const language = await replyLanguage(userId, intent.language)
+  const records = await recurringTransactionService.getRecurringTransactions({
+    userId,
+    ...(intent.isActive === false
+      ? { isActive: true }
+      : intent.isActive === true
+        ? { isActive: false }
+        : {}),
+  })
+  const match = matchRecurring(records, intent.merchant)
+
+  if (match.status === "none") {
+    return missingRecurringReply(language, intent.merchant)
+  }
+
+  if (match.status === "many") {
+    return ambiguousRecurringReply(language, intent.merchant)
+  }
+
+  const updated = await recurringTransactionService.updateRecurringTransaction(
+    userId,
+    match.record.id,
+    {
+      ...(intent.isActive != null && { isActive: intent.isActive }),
+      ...(intent.amount != null && { amount: intent.amount }),
+      ...(intent.nextRunDate != null && { nextRunDate: new Date(intent.nextRunDate) }),
+    },
+  )
+
+  if (!updated) {
+    return missingRecurringReply(language, intent.merchant)
+  }
+
+  const name = updated.merchant ?? intent.merchant
+
+  if (intent.isActive === false) {
+    return pausedRecurringReply(language, name)
+  }
+
+  if (intent.isActive === true) {
+    return resumedRecurringReply(language, name)
+  }
+
+  if (intent.amount != null) {
+    return `${name} recurring amount updated to ${formatInr({ toString: () => updated.amount.toString() })}.`
+  }
+
+  if (intent.nextRunDate != null) {
+    return `${name} next run moved to ${formatScheduleDate(language, updated.nextRunDate)}.`
+  }
+
+  return `${name} recurring payment updated.`
+}
+
+async function deleteRecurringReply(
+  intent: DeleteRecurringTransactionIntent,
+  userId: string,
+) {
+  const language = await replyLanguage(userId, intent.language)
+  const records = await recurringTransactionService.getRecurringTransactions({ userId })
+  const match = matchRecurring(records, intent.merchant)
+
+  if (match.status === "none") {
+    return missingRecurringReply(language, intent.merchant)
+  }
+
+  if (match.status === "many") {
+    return ambiguousRecurringReply(language, intent.merchant)
+  }
+
+  const deleted = await recurringTransactionService.deleteRecurringTransaction(
+    userId,
+    match.record.id,
+  )
+
+  if (!deleted) {
+    return missingRecurringReply(language, intent.merchant)
+  }
+
+  const name = match.record.merchant ?? intent.merchant
+
+  if (language === "HINDI") {
+    return `${name} का recurring payment हटा दिया।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${name} ka recurring payment delete kar diya.`
+  }
+
+  return `${name} recurring payment deleted.`
+}
+
+async function resolveRecurringCategory(
+  category: string | null,
+  merchant: string | null,
+) {
+  if (category) {
+    const direct = await findCategory(category)
+
+    if (direct) {
+      return direct
+    }
+
+    const inferred = await categoryService.getCategoryBySlug(inferCategorySlug(category))
+
+    if (inferred) {
+      return inferred
+    }
+  }
+
+  return categoryService.getCategoryBySlug(inferCategorySlug(merchant))
+}
+
+async function todayInUserTimezone(userId: string) {
+  const preferences = await preferencesService.find(userId)
+  const timeZone = preferences?.timezone || "Asia/Kolkata"
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date())
+  const year = parts.find((part) => part.type === "year")?.value
+  const month = parts.find((part) => part.type === "month")?.value
+  const day = parts.find((part) => part.type === "day")?.value
+
+  return new Date(`${year}-${month}-${day}T00:00:00.000Z`)
+}
+
+function matchRecurring<T extends { merchant: string | null; category: { name: string } | null }>(
+  records: T[],
+  query: string,
+): { status: "none" } | { status: "many" } | { status: "one"; record: T } {
+  const needle = query.trim().toLowerCase()
+  const matches = records.filter((record) => {
+    const merchant = record.merchant?.toLowerCase() ?? ""
+    const category = record.category?.name.toLowerCase() ?? ""
+
+    return (
+      merchant === needle ||
+      merchant.includes(needle) ||
+      category === needle ||
+      category.includes(needle)
+    )
+  })
+
+  if (matches.length === 0) {
+    return { status: "none" }
+  }
+
+  if (matches.length > 1) {
+    return { status: "many" }
+  }
+
+  return { status: "one", record: matches[0]! }
+}
+
+function formatRecurringCreatedReply(
+  language: ReplyLanguage,
+  name: string,
+  amount: string,
+  frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY",
+  nextRunDate: Date,
+) {
+  const when = formatScheduleDate(language, nextRunDate)
+  const label = frequencyLabel(language, frequency)
+
+  if (language === "HINDI") {
+    return `${amount} का ${name} ${label} के लिए जोड़ दिया। अगली तारीख: ${when}।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${amount} ${name} ${label} schedule mein add kar diya. Next run: ${when}.`
+  }
+
+  return `${amount} ${name} scheduled ${label}. Next run: ${when}.`
+}
+
+function frequencyLabel(
+  language: ReplyLanguage,
+  frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY",
+) {
+  if (language === "HINDI") {
+    return {
+      DAILY: "हर दिन",
+      WEEKLY: "हर हफ्ते",
+      MONTHLY: "हर महीने",
+      YEARLY: "हर साल",
+    }[frequency]
+  }
+
+  return {
+    DAILY: "daily",
+    WEEKLY: "weekly",
+    MONTHLY: "monthly",
+    YEARLY: "yearly",
+  }[frequency]
+}
+
+function formatScheduleDate(language: ReplyLanguage, value: Date) {
+  const date = value instanceof Date ? value : new Date(value)
+  const day = date.getUTCDate()
+
+  if (language === "HINDI") {
+    return `${day} ${HINDI_MONTHS[date.getUTCMonth()]}`
+  }
+
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+  return `${day} ${months[date.getUTCMonth()]}`
+}
+
+function emptyRecurringReply(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "अभी कोई recurring transaction नहीं है।"
+  }
+
+  if (language === "HINGLISH") {
+    return "Abhi koi recurring transaction nahi hai."
+  }
+
+  return "You don't have any recurring transactions yet."
+}
+
+function missingRecurringReply(language: ReplyLanguage, name: string) {
+  if (language === "HINDI") {
+    return `मुझे ${name} का recurring transaction नहीं मिला।`
+  }
+
+  if (language === "HINGLISH") {
+    return `Mujhe ${name} ka recurring transaction nahi mila.`
+  }
+
+  return `I couldn't find a recurring transaction for ${name}.`
+}
+
+function ambiguousRecurringReply(language: ReplyLanguage, name: string) {
+  if (language === "HINDI") {
+    return `मुझे ${name} से कई recurring payments मिले। कौन सा मतलब है?`
+  }
+
+  if (language === "HINGLISH") {
+    return `Mujhe ${name} ke kai recurring payments mile. Kaunsa?`
+  }
+
+  return `I found multiple recurring payments matching ${name}. Which one do you mean?`
+}
+
+function pausedRecurringReply(language: ReplyLanguage, name: string) {
+  if (language === "HINDI") {
+    return `${name} का recurring payment रोक दिया।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${name} ka recurring payment pause kar diya.`
+  }
+
+  return `${name} recurring payment paused.`
+}
+
+function resumedRecurringReply(language: ReplyLanguage, name: string) {
+  if (language === "HINDI") {
+    return `${name} का recurring payment फिर शुरू कर दिया।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${name} ka recurring payment resume kar diya.`
+  }
+
+  return `${name} recurring payment resumed.`
+}
+
 async function replyLanguage(
   userId: string,
   language: ReplyLanguage | undefined,
@@ -577,6 +945,8 @@ function categoryEmoji(categoryName: string | null | undefined): string {
       return "📈"
     case "Family":
       return "👨‍👩‍👦"
+    case "Rent":
+      return "🏠"
     case "Salary":
       return "💰"
     case "Other":

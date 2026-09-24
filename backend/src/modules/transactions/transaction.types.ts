@@ -22,6 +22,9 @@ export interface CreateTransactionInput {
 
   sourceMessageId?: string | null
   rawInput?: string | null
+
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | null
 }
 
 export interface UpdateTransactionInput {

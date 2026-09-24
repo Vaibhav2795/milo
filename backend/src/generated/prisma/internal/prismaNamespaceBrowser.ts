@@ -56,6 +56,7 @@ export const ModelName = {
   Category: 'Category',
   Transaction: 'Transaction',
   Budget: 'Budget',
+  RecurringTransaction: 'RecurringTransaction',
   ChatMessage: 'ChatMessage',
   TelegramUpdate: 'TelegramUpdate'
 } as const
@@ -130,6 +131,8 @@ export const TransactionScalarFieldEnum = {
   source: 'source',
   sourceMessageId: 'sourceMessageId',
   rawInput: 'rawInput',
+  recurringTransactionId: 'recurringTransactionId',
+  recurringOccurrenceDate: 'recurringOccurrenceDate',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -151,6 +154,27 @@ export const BudgetScalarFieldEnum = {
 } as const
 
 export type BudgetScalarFieldEnum = (typeof BudgetScalarFieldEnum)[keyof typeof BudgetScalarFieldEnum]
+
+
+export const RecurringTransactionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  categoryId: 'categoryId',
+  type: 'type',
+  amount: 'amount',
+  currency: 'currency',
+  merchant: 'merchant',
+  description: 'description',
+  frequency: 'frequency',
+  nextRunDate: 'nextRunDate',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RecurringTransactionScalarFieldEnum = (typeof RecurringTransactionScalarFieldEnum)[keyof typeof RecurringTransactionScalarFieldEnum]
 
 
 export const ChatMessageScalarFieldEnum = {

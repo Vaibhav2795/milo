@@ -21,6 +21,9 @@ import { InsightsService } from "./insights/insights.service.js"
 import { PreferencesRepository } from "./preferences/preferences.repository.js"
 import { PreferencesService } from "./preferences/preferences.service.js"
 
+import { RecurringTransactionRepository } from "./recurring-transactions/recurring-transaction.repository.js"
+import { RecurringTransactionService } from "./recurring-transactions/recurring-transaction.service.js"
+
 import { TelegramUpdateRepository } from "./telegram/telegram.update.repository.js"
 import { ChatMessageRepository } from "./telegram/chat-message.repository.js"
 
@@ -64,4 +67,12 @@ const preferencesRepository = new PreferencesRepository(prisma)
 export const preferencesService = new PreferencesService(
   preferencesRepository,
   userRepository,
+)
+
+export const recurringTransactionRepository = new RecurringTransactionRepository(
+  prisma,
+)
+
+export const recurringTransactionService = new RecurringTransactionService(
+  recurringTransactionRepository,
 )

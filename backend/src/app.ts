@@ -11,6 +11,7 @@ import { budgetsRoute } from "./routes/budgets.route.js"
 import { dashboardRoute } from "./routes/dashboard.route.js"
 import { preferencesRoute } from "./routes/preferences.route.js"
 import { categoriesRoute } from "./routes/categories.route.js"
+import { recurringTransactionsRoute } from "./routes/recurring-transactions.route.js"
 
 export function buildApp() {
   const isTest = process.env.NODE_ENV === "test"
@@ -61,6 +62,7 @@ export function buildApp() {
   app.register(dashboardRoute)
   app.register(preferencesRoute)
   app.register(categoriesRoute)
+  app.register(recurringTransactionsRoute)
 
   app.setErrorHandler((error: unknown, request, reply) => {
     request.log.error(

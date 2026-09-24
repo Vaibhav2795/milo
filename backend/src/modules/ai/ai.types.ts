@@ -31,6 +31,26 @@ export type UpdateBudgetIntent = Extract<
   { intent: "UPDATE_BUDGET" }
 >
 
+export type CreateRecurringTransactionIntent = Extract<
+  FinancialIntentResult,
+  { intent: "CREATE_RECURRING_TRANSACTION" }
+>
+
+export type GetRecurringTransactionsIntent = Extract<
+  FinancialIntentResult,
+  { intent: "GET_RECURRING_TRANSACTIONS" }
+>
+
+export type UpdateRecurringTransactionIntent = Extract<
+  FinancialIntentResult,
+  { intent: "UPDATE_RECURRING_TRANSACTION" }
+>
+
+export type DeleteRecurringTransactionIntent = Extract<
+  FinancialIntentResult,
+  { intent: "DELETE_RECURRING_TRANSACTION" }
+>
+
 export type SummaryIntent = Extract<FinancialIntentResult, { intent: "GET_SUMMARY" }>
 
 export type TransactionsIntent = Extract<

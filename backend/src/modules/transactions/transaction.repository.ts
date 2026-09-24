@@ -34,6 +34,10 @@ export class TransactionRepository {
         sourceMessageId: input.sourceMessageId ?? null,
 
         rawInput: input.rawInput ?? null,
+
+        recurringTransactionId: input.recurringTransactionId ?? null,
+
+        recurringOccurrenceDate: input.recurringOccurrenceDate ?? null,
       },
 
       include: {

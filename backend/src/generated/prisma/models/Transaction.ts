@@ -47,6 +47,8 @@ export type TransactionMinAggregateOutputType = {
   source: $Enums.TransactionSource | null
   sourceMessageId: string | null
   rawInput: string | null
+  recurringTransactionId: string | null
+  recurringOccurrenceDate: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +66,8 @@ export type TransactionMaxAggregateOutputType = {
   source: $Enums.TransactionSource | null
   sourceMessageId: string | null
   rawInput: string | null
+  recurringTransactionId: string | null
+  recurringOccurrenceDate: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -81,6 +85,8 @@ export type TransactionCountAggregateOutputType = {
   source: number
   sourceMessageId: number
   rawInput: number
+  recurringTransactionId: number
+  recurringOccurrenceDate: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -108,6 +114,8 @@ export type TransactionMinAggregateInputType = {
   source?: true
   sourceMessageId?: true
   rawInput?: true
+  recurringTransactionId?: true
+  recurringOccurrenceDate?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -125,6 +133,8 @@ export type TransactionMaxAggregateInputType = {
   source?: true
   sourceMessageId?: true
   rawInput?: true
+  recurringTransactionId?: true
+  recurringOccurrenceDate?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -142,6 +152,8 @@ export type TransactionCountAggregateInputType = {
   source?: true
   sourceMessageId?: true
   rawInput?: true
+  recurringTransactionId?: true
+  recurringOccurrenceDate?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -246,6 +258,8 @@ export type TransactionGroupByOutputType = {
   source: $Enums.TransactionSource
   sourceMessageId: string | null
   rawInput: string | null
+  recurringTransactionId: string | null
+  recurringOccurrenceDate: Date | null
   createdAt: Date
   updatedAt: Date
   _count: TransactionCountAggregateOutputType | null
@@ -286,10 +300,13 @@ export type TransactionWhereInput = {
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   sourceMessageId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   rawInput?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  recurringTransactionId?: Prisma.UuidNullableFilter<"Transaction"> | string | null
+  recurringOccurrenceDate?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   category?: Prisma.XOR<Prisma.CategoryNullableScalarRelationFilter, Prisma.CategoryWhereInput> | null
+  recurringTransaction?: Prisma.XOR<Prisma.RecurringTransactionNullableScalarRelationFilter, Prisma.RecurringTransactionWhereInput> | null
 }
 
 export type TransactionOrderByWithRelationInput = {
@@ -305,10 +322,13 @@ export type TransactionOrderByWithRelationInput = {
   source?: Prisma.SortOrder
   sourceMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   rawInput?: Prisma.SortOrderInput | Prisma.SortOrder
+  recurringTransactionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  recurringOccurrenceDate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   category?: Prisma.CategoryOrderByWithRelationInput
+  recurringTransaction?: Prisma.RecurringTransactionOrderByWithRelationInput
 }
 
 export type TransactionWhereUniqueInput = Prisma.AtLeast<{
@@ -327,10 +347,13 @@ export type TransactionWhereUniqueInput = Prisma.AtLeast<{
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   sourceMessageId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   rawInput?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  recurringTransactionId?: Prisma.UuidNullableFilter<"Transaction"> | string | null
+  recurringOccurrenceDate?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   category?: Prisma.XOR<Prisma.CategoryNullableScalarRelationFilter, Prisma.CategoryWhereInput> | null
+  recurringTransaction?: Prisma.XOR<Prisma.RecurringTransactionNullableScalarRelationFilter, Prisma.RecurringTransactionWhereInput> | null
 }, "id">
 
 export type TransactionOrderByWithAggregationInput = {
@@ -346,6 +369,8 @@ export type TransactionOrderByWithAggregationInput = {
   source?: Prisma.SortOrder
   sourceMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   rawInput?: Prisma.SortOrderInput | Prisma.SortOrder
+  recurringTransactionId?: Prisma.SortOrderInput | Prisma.SortOrder
+  recurringOccurrenceDate?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TransactionCountOrderByAggregateInput
@@ -371,6 +396,8 @@ export type TransactionScalarWhereWithAggregatesInput = {
   source?: Prisma.EnumTransactionSourceWithAggregatesFilter<"Transaction"> | $Enums.TransactionSource
   sourceMessageId?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
   rawInput?: Prisma.StringNullableWithAggregatesFilter<"Transaction"> | string | null
+  recurringTransactionId?: Prisma.UuidNullableWithAggregatesFilter<"Transaction"> | string | null
+  recurringOccurrenceDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Transaction"> | Date | string
 }
@@ -386,10 +413,12 @@ export type TransactionCreateInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutTransactionsInput
   category?: Prisma.CategoryCreateNestedOneWithoutTransactionsInput
+  recurringTransaction?: Prisma.RecurringTransactionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateInput = {
@@ -405,6 +434,8 @@ export type TransactionUncheckedCreateInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -420,10 +451,12 @@ export type TransactionUpdateInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutTransactionsNestedInput
   category?: Prisma.CategoryUpdateOneWithoutTransactionsNestedInput
+  recurringTransaction?: Prisma.RecurringTransactionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateInput = {
@@ -439,6 +472,8 @@ export type TransactionUncheckedUpdateInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -456,6 +491,8 @@ export type TransactionCreateManyInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -471,6 +508,7 @@ export type TransactionUpdateManyMutationInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -488,6 +526,8 @@ export type TransactionUncheckedUpdateManyInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -515,6 +555,8 @@ export type TransactionCountOrderByAggregateInput = {
   source?: Prisma.SortOrder
   sourceMessageId?: Prisma.SortOrder
   rawInput?: Prisma.SortOrder
+  recurringTransactionId?: Prisma.SortOrder
+  recurringOccurrenceDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -536,6 +578,8 @@ export type TransactionMaxOrderByAggregateInput = {
   source?: Prisma.SortOrder
   sourceMessageId?: Prisma.SortOrder
   rawInput?: Prisma.SortOrder
+  recurringTransactionId?: Prisma.SortOrder
+  recurringOccurrenceDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -553,6 +597,8 @@ export type TransactionMinOrderByAggregateInput = {
   source?: Prisma.SortOrder
   sourceMessageId?: Prisma.SortOrder
   rawInput?: Prisma.SortOrder
+  recurringTransactionId?: Prisma.SortOrder
+  recurringOccurrenceDate?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -661,6 +707,52 @@ export type EnumTransactionSourceFieldUpdateOperationsInput = {
   set?: $Enums.TransactionSource
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
+export type TransactionCreateNestedManyWithoutRecurringTransactionInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput> | Prisma.TransactionCreateWithoutRecurringTransactionInput[] | Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput | Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput[]
+  createMany?: Prisma.TransactionCreateManyRecurringTransactionInputEnvelope
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+}
+
+export type TransactionUncheckedCreateNestedManyWithoutRecurringTransactionInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput> | Prisma.TransactionCreateWithoutRecurringTransactionInput[] | Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput | Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput[]
+  createMany?: Prisma.TransactionCreateManyRecurringTransactionInputEnvelope
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+}
+
+export type TransactionUpdateManyWithoutRecurringTransactionNestedInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput> | Prisma.TransactionCreateWithoutRecurringTransactionInput[] | Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput | Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput[]
+  upsert?: Prisma.TransactionUpsertWithWhereUniqueWithoutRecurringTransactionInput | Prisma.TransactionUpsertWithWhereUniqueWithoutRecurringTransactionInput[]
+  createMany?: Prisma.TransactionCreateManyRecurringTransactionInputEnvelope
+  set?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  disconnect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  delete?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  update?: Prisma.TransactionUpdateWithWhereUniqueWithoutRecurringTransactionInput | Prisma.TransactionUpdateWithWhereUniqueWithoutRecurringTransactionInput[]
+  updateMany?: Prisma.TransactionUpdateManyWithWhereWithoutRecurringTransactionInput | Prisma.TransactionUpdateManyWithWhereWithoutRecurringTransactionInput[]
+  deleteMany?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
+}
+
+export type TransactionUncheckedUpdateManyWithoutRecurringTransactionNestedInput = {
+  create?: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput> | Prisma.TransactionCreateWithoutRecurringTransactionInput[] | Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput[]
+  connectOrCreate?: Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput | Prisma.TransactionCreateOrConnectWithoutRecurringTransactionInput[]
+  upsert?: Prisma.TransactionUpsertWithWhereUniqueWithoutRecurringTransactionInput | Prisma.TransactionUpsertWithWhereUniqueWithoutRecurringTransactionInput[]
+  createMany?: Prisma.TransactionCreateManyRecurringTransactionInputEnvelope
+  set?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  disconnect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  delete?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  connect?: Prisma.TransactionWhereUniqueInput | Prisma.TransactionWhereUniqueInput[]
+  update?: Prisma.TransactionUpdateWithWhereUniqueWithoutRecurringTransactionInput | Prisma.TransactionUpdateWithWhereUniqueWithoutRecurringTransactionInput[]
+  updateMany?: Prisma.TransactionUpdateManyWithWhereWithoutRecurringTransactionInput | Prisma.TransactionUpdateManyWithWhereWithoutRecurringTransactionInput[]
+  deleteMany?: Prisma.TransactionScalarWhereInput | Prisma.TransactionScalarWhereInput[]
+}
+
 export type TransactionCreateWithoutUserInput = {
   id?: string
   type: $Enums.TransactionType
@@ -672,9 +764,11 @@ export type TransactionCreateWithoutUserInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   category?: Prisma.CategoryCreateNestedOneWithoutTransactionsInput
+  recurringTransaction?: Prisma.RecurringTransactionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateWithoutUserInput = {
@@ -689,6 +783,8 @@ export type TransactionUncheckedCreateWithoutUserInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -735,6 +831,8 @@ export type TransactionScalarWhereInput = {
   source?: Prisma.EnumTransactionSourceFilter<"Transaction"> | $Enums.TransactionSource
   sourceMessageId?: Prisma.StringNullableFilter<"Transaction"> | string | null
   rawInput?: Prisma.StringNullableFilter<"Transaction"> | string | null
+  recurringTransactionId?: Prisma.UuidNullableFilter<"Transaction"> | string | null
+  recurringOccurrenceDate?: Prisma.DateTimeNullableFilter<"Transaction"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Transaction"> | Date | string
 }
@@ -750,9 +848,11 @@ export type TransactionCreateWithoutCategoryInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutTransactionsInput
+  recurringTransaction?: Prisma.RecurringTransactionCreateNestedOneWithoutTransactionsInput
 }
 
 export type TransactionUncheckedCreateWithoutCategoryInput = {
@@ -767,6 +867,8 @@ export type TransactionUncheckedCreateWithoutCategoryInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -797,6 +899,68 @@ export type TransactionUpdateManyWithWhereWithoutCategoryInput = {
   data: Prisma.XOR<Prisma.TransactionUpdateManyMutationInput, Prisma.TransactionUncheckedUpdateManyWithoutCategoryInput>
 }
 
+export type TransactionCreateWithoutRecurringTransactionInput = {
+  id?: string
+  type: $Enums.TransactionType
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  merchant?: string | null
+  description?: string | null
+  transactionDate: Date | string
+  source: $Enums.TransactionSource
+  sourceMessageId?: string | null
+  rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutTransactionsInput
+  category?: Prisma.CategoryCreateNestedOneWithoutTransactionsInput
+}
+
+export type TransactionUncheckedCreateWithoutRecurringTransactionInput = {
+  id?: string
+  userId: string
+  categoryId?: string | null
+  type: $Enums.TransactionType
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  merchant?: string | null
+  description?: string | null
+  transactionDate: Date | string
+  source: $Enums.TransactionSource
+  sourceMessageId?: string | null
+  rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TransactionCreateOrConnectWithoutRecurringTransactionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput>
+}
+
+export type TransactionCreateManyRecurringTransactionInputEnvelope = {
+  data: Prisma.TransactionCreateManyRecurringTransactionInput | Prisma.TransactionCreateManyRecurringTransactionInput[]
+  skipDuplicates?: boolean
+}
+
+export type TransactionUpsertWithWhereUniqueWithoutRecurringTransactionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  update: Prisma.XOR<Prisma.TransactionUpdateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedUpdateWithoutRecurringTransactionInput>
+  create: Prisma.XOR<Prisma.TransactionCreateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedCreateWithoutRecurringTransactionInput>
+}
+
+export type TransactionUpdateWithWhereUniqueWithoutRecurringTransactionInput = {
+  where: Prisma.TransactionWhereUniqueInput
+  data: Prisma.XOR<Prisma.TransactionUpdateWithoutRecurringTransactionInput, Prisma.TransactionUncheckedUpdateWithoutRecurringTransactionInput>
+}
+
+export type TransactionUpdateManyWithWhereWithoutRecurringTransactionInput = {
+  where: Prisma.TransactionScalarWhereInput
+  data: Prisma.XOR<Prisma.TransactionUpdateManyMutationInput, Prisma.TransactionUncheckedUpdateManyWithoutRecurringTransactionInput>
+}
+
 export type TransactionCreateManyUserInput = {
   id?: string
   categoryId?: string | null
@@ -809,6 +973,8 @@ export type TransactionCreateManyUserInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -824,9 +990,11 @@ export type TransactionUpdateWithoutUserInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   category?: Prisma.CategoryUpdateOneWithoutTransactionsNestedInput
+  recurringTransaction?: Prisma.RecurringTransactionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutUserInput = {
@@ -841,6 +1009,8 @@ export type TransactionUncheckedUpdateWithoutUserInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -857,6 +1027,8 @@ export type TransactionUncheckedUpdateManyWithoutUserInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -873,6 +1045,8 @@ export type TransactionCreateManyCategoryInput = {
   source: $Enums.TransactionSource
   sourceMessageId?: string | null
   rawInput?: string | null
+  recurringTransactionId?: string | null
+  recurringOccurrenceDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -888,9 +1062,11 @@ export type TransactionUpdateWithoutCategoryInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutTransactionsNestedInput
+  recurringTransaction?: Prisma.RecurringTransactionUpdateOneWithoutTransactionsNestedInput
 }
 
 export type TransactionUncheckedUpdateWithoutCategoryInput = {
@@ -905,6 +1081,8 @@ export type TransactionUncheckedUpdateWithoutCategoryInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -921,6 +1099,80 @@ export type TransactionUncheckedUpdateManyWithoutCategoryInput = {
   source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
   sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringTransactionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TransactionCreateManyRecurringTransactionInput = {
+  id?: string
+  userId: string
+  categoryId?: string | null
+  type: $Enums.TransactionType
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: string
+  merchant?: string | null
+  description?: string | null
+  transactionDate: Date | string
+  source: $Enums.TransactionSource
+  sourceMessageId?: string | null
+  rawInput?: string | null
+  recurringOccurrenceDate?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TransactionUpdateWithoutRecurringTransactionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumTransactionTypeFieldUpdateOperationsInput | $Enums.TransactionType
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  merchant?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutTransactionsNestedInput
+  category?: Prisma.CategoryUpdateOneWithoutTransactionsNestedInput
+}
+
+export type TransactionUncheckedUpdateWithoutRecurringTransactionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumTransactionTypeFieldUpdateOperationsInput | $Enums.TransactionType
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  merchant?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TransactionUncheckedUpdateManyWithoutRecurringTransactionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumTransactionTypeFieldUpdateOperationsInput | $Enums.TransactionType
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  merchant?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  transactionDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  source?: Prisma.EnumTransactionSourceFieldUpdateOperationsInput | $Enums.TransactionSource
+  sourceMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rawInput?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  recurringOccurrenceDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -940,10 +1192,13 @@ export type TransactionSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   source?: boolean
   sourceMessageId?: boolean
   rawInput?: boolean
+  recurringTransactionId?: boolean
+  recurringOccurrenceDate?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -959,10 +1214,13 @@ export type TransactionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   source?: boolean
   sourceMessageId?: boolean
   rawInput?: boolean
+  recurringTransactionId?: boolean
+  recurringOccurrenceDate?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -978,10 +1236,13 @@ export type TransactionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   source?: boolean
   sourceMessageId?: boolean
   rawInput?: boolean
+  recurringTransactionId?: boolean
+  recurringOccurrenceDate?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }, ExtArgs["result"]["transaction"]>
 
 export type TransactionSelectScalar = {
@@ -997,22 +1258,27 @@ export type TransactionSelectScalar = {
   source?: boolean
   sourceMessageId?: boolean
   rawInput?: boolean
+  recurringTransactionId?: boolean
+  recurringOccurrenceDate?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "categoryId" | "type" | "amount" | "currency" | "merchant" | "description" | "transactionDate" | "source" | "sourceMessageId" | "rawInput" | "createdAt" | "updatedAt", ExtArgs["result"]["transaction"]>
+export type TransactionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "categoryId" | "type" | "amount" | "currency" | "merchant" | "description" | "transactionDate" | "source" | "sourceMessageId" | "rawInput" | "recurringTransactionId" | "recurringOccurrenceDate" | "createdAt" | "updatedAt", ExtArgs["result"]["transaction"]>
 export type TransactionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }
 export type TransactionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }
 export type TransactionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Transaction$categoryArgs<ExtArgs>
+  recurringTransaction?: boolean | Prisma.Transaction$recurringTransactionArgs<ExtArgs>
 }
 
 export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1020,6 +1286,7 @@ export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.Interna
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
     category: Prisma.$CategoryPayload<ExtArgs> | null
+    recurringTransaction: Prisma.$RecurringTransactionPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1034,6 +1301,8 @@ export type $TransactionPayload<ExtArgs extends runtime.Types.Extensions.Interna
     source: $Enums.TransactionSource
     sourceMessageId: string | null
     rawInput: string | null
+    recurringTransactionId: string | null
+    recurringOccurrenceDate: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["transaction"]>
@@ -1432,6 +1701,7 @@ export interface Prisma__TransactionClient<T, Null = never, ExtArgs extends runt
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   category<T extends Prisma.Transaction$categoryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$categoryArgs<ExtArgs>>): Prisma.Prisma__CategoryClient<runtime.Types.Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  recurringTransaction<T extends Prisma.Transaction$recurringTransactionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Transaction$recurringTransactionArgs<ExtArgs>>): Prisma.Prisma__RecurringTransactionClient<runtime.Types.Result.GetResult<Prisma.$RecurringTransactionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1473,6 +1743,8 @@ export interface TransactionFieldRefs {
   readonly source: Prisma.FieldRef<"Transaction", 'TransactionSource'>
   readonly sourceMessageId: Prisma.FieldRef<"Transaction", 'String'>
   readonly rawInput: Prisma.FieldRef<"Transaction", 'String'>
+  readonly recurringTransactionId: Prisma.FieldRef<"Transaction", 'String'>
+  readonly recurringOccurrenceDate: Prisma.FieldRef<"Transaction", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Transaction", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Transaction", 'DateTime'>
 }
@@ -1892,6 +2164,25 @@ export type Transaction$categoryArgs<ExtArgs extends runtime.Types.Extensions.In
    */
   include?: Prisma.CategoryInclude<ExtArgs> | null
   where?: Prisma.CategoryWhereInput
+}
+
+/**
+ * Transaction.recurringTransaction
+ */
+export type Transaction$recurringTransactionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecurringTransaction
+   */
+  select?: Prisma.RecurringTransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecurringTransaction
+   */
+  omit?: Prisma.RecurringTransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecurringTransactionInclude<ExtArgs> | null
+  where?: Prisma.RecurringTransactionWhereInput
 }
 
 /**

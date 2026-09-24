@@ -67,6 +67,11 @@ export type Transaction = Prisma.TransactionModel
  */
 export type Budget = Prisma.BudgetModel
 /**
+ * Model RecurringTransaction
+ * 
+ */
+export type RecurringTransaction = Prisma.RecurringTransactionModel
+/**
  * Model ChatMessage
  * 
  */

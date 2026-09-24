@@ -124,6 +124,71 @@ const responseSchema = {
     {
       type: "object",
       properties: {
+        intent: { type: "string", enum: ["CREATE_RECURRING_TRANSACTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        transaction: {
+          type: "object",
+          properties: {
+            type: { type: "string", enum: ["EXPENSE", "INCOME", "TRANSFER"] },
+            amount: { type: "string" },
+            merchant: { type: "string", nullable: true },
+            category: { type: "string", nullable: true },
+            frequency: {
+              type: "string",
+              enum: ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"],
+            },
+            currency: { type: "string" },
+            startDate: { type: "string", nullable: true },
+            endDate: { type: "string", nullable: true },
+            nextRunDate: { type: "string", nullable: true },
+          },
+          required: [
+            "type",
+            "amount",
+            "merchant",
+            "category",
+            "frequency",
+            "currency",
+            "startDate",
+            "endDate",
+            "nextRunDate",
+          ],
+        },
+      },
+      required: ["intent", "language", "transaction"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_RECURRING_TRANSACTIONS"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+      },
+      required: ["intent", "language"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["UPDATE_RECURRING_TRANSACTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        merchant: { type: "string" },
+        isActive: { type: "boolean", nullable: true },
+        amount: { type: "string", nullable: true },
+        nextRunDate: { type: "string", nullable: true },
+      },
+      required: ["intent", "language", "merchant", "isActive", "amount", "nextRunDate"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["DELETE_RECURRING_TRANSACTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        merchant: { type: "string" },
+      },
+      required: ["intent", "language", "merchant"],
+    },
+    {
+      type: "object",
+      properties: {
         intent: { type: "string", enum: ["GET_SUMMARY"] },
         language: {
           type: "string",

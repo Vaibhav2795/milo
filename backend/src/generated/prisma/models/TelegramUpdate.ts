@@ -357,10 +357,6 @@ export type BigIntFieldUpdateOperationsInput = {
   divide?: bigint | number
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type EnumTelegramUpdateStatusFieldUpdateOperationsInput = {
   set?: $Enums.TelegramUpdateStatus
 }

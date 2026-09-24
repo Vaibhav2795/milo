@@ -16,6 +16,10 @@ export class UserService {
     return this.userRepository.createTelegramUser(input)
   }
 
+  async getUserById(id: string) {
+    return this.userRepository.findById(id)
+  }
+
   async updatePreferredLanguage(id: string, preferredLanguage: PreferredLanguage) {
     return this.userRepository.updatePreferredLanguage(id, preferredLanguage)
   }
