@@ -20,7 +20,7 @@ const envSchema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().min(1),
   TELEGRAM_WEBHOOK_URL: z.string().url(),
 
-  AI_PROVIDER: z.enum(["openai", "deepseek", "gemini"]).optional(),
+  AI_PROVIDER: z.enum(["openai", "deepseek", "gemini", "ollama"]).optional(),
 
   OPENAI_API_KEY: optionalSecret,
   OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
@@ -30,6 +30,9 @@ const envSchema = z.object({
 
   GEMINI_API_KEY: optionalSecret,
   GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
+
+  OLLAMA_BASE_URL: z.string().min(1).default("http://localhost:11434"),
+  OLLAMA_MODEL: optionalSecret,
 
   PORT: z.coerce.number().int().positive().default(4000),
 

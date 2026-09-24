@@ -26,6 +26,10 @@ const MERCHANT_CATEGORY_KEYWORDS: Array<{
     slug: "shopping",
     keywords: ["amazon", "flipkart"],
   },
+  {
+    slug: "family",
+    keywords: ["mom", "mother", "dad", "father", "parents", "brother", "sister"],
+  },
 ]
 
 export function inferCategorySlug(merchant: string | null | undefined): string {

@@ -14,6 +14,12 @@ enum UserLanguage {
   HINGLISH
 }
 
+enum PreferredLanguage {
+  ENGLISH
+  HINDI
+  HINGLISH
+}
+
 enum TransactionType {
   EXPENSE
   INCOME
@@ -49,6 +55,7 @@ model User {
   firstName         String?
   lastName          String?
   language          UserLanguage @default(AUTO)
+  preferredLanguage PreferredLanguage?
   currency          String   @default("INR")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

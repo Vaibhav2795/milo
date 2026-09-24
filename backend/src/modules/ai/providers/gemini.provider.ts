@@ -10,6 +10,10 @@ const responseSchema = {
       type: "object",
       properties: {
         intent: { type: "string", enum: ["CREATE_TRANSACTION"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
         type: { type: "string", enum: ["EXPENSE", "INCOME", "TRANSFER"] },
         amount: { type: "string" },
         merchant: { type: "string", nullable: true },
@@ -18,6 +22,7 @@ const responseSchema = {
       },
       required: [
         "intent",
+        "language",
         "type",
         "amount",
         "merchant",
@@ -26,6 +31,7 @@ const responseSchema = {
       ],
       propertyOrdering: [
         "intent",
+        "language",
         "type",
         "amount",
         "merchant",
@@ -36,9 +42,45 @@ const responseSchema = {
     {
       type: "object",
       properties: {
-        intent: { type: "string", enum: ["GET_SUMMARY"] },
+        intent: { type: "string", enum: ["CREATE_TRANSACTIONS"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+        transactions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", enum: ["EXPENSE", "INCOME", "TRANSFER"] },
+              amount: { type: "string" },
+              merchant: { type: "string", nullable: true },
+              currency: { type: "string" },
+              transactionDate: { type: "string", nullable: true },
+            },
+            required: [
+              "type",
+              "amount",
+              "merchant",
+              "currency",
+              "transactionDate",
+            ],
+          },
+        },
       },
-      required: ["intent"],
+      required: ["intent", "language", "transactions"],
+      propertyOrdering: ["intent", "language", "transactions"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_SUMMARY"] },
+        language: {
+          type: "string",
+          enum: ["ENGLISH", "HINDI", "HINGLISH"],
+        },
+      },
+      required: ["intent", "language"],
     },
     {
       type: "object",

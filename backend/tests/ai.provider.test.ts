@@ -4,6 +4,7 @@ import { createAIProvider } from "../src/modules/ai/ai.factory.js"
 import type { ChatFetch } from "../src/modules/ai/chat-completions.js"
 import { DeepSeekProvider } from "../src/modules/ai/providers/deepseek.provider.js"
 import { GeminiProvider } from "../src/modules/ai/providers/gemini.provider.js"
+import { OllamaProvider } from "../src/modules/ai/providers/ollama.provider.js"
 import { OpenAIProvider } from "../src/modules/ai/providers/openai.provider.js"
 
 function mockFetch(content: string, status = 200) {
@@ -48,6 +49,54 @@ describe("AI providers", () => {
 
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
     expect(body.model).toBe("gpt-4o-mini")
+    expect(body.messages).toEqual([
+      { role: "system", content: "Return JSON." },
+      { role: "user", content: "spent 450 on Swiggy" },
+    ])
+  })
+
+  it("calls the Ollama chat API and returns only the message text", async () => {
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (!url.endsWith("/api/chat") || !init?.body) {
+        throw new Error("unexpected ollama request")
+      }
+
+      return new Response(
+        JSON.stringify({
+          model: "llama3.2",
+          message: {
+            role: "assistant",
+            content: "{\"intent\":\"UNKNOWN\"}",
+          },
+          done: true,
+        }),
+        { status: 200 },
+      )
+    }) satisfies ChatFetch
+
+    const provider = new OllamaProvider(
+      "http://localhost:11434",
+      "llama3.2",
+      fetchImpl,
+    )
+
+    await expect(provider.complete(request)).resolves.toBe(
+      "{\"intent\":\"UNKNOWN\"}",
+    )
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "http://localhost:11434/api/chat",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+        }),
+      }),
+    )
+
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
+    expect(body.model).toBe("llama3.2")
+    expect(body.stream).toBe(false)
     expect(body.messages).toEqual([
       { role: "system", content: "Return JSON." },
       { role: "user", content: "spent 450 on Swiggy" },
@@ -113,6 +162,15 @@ describe("AI providers", () => {
         ...models,
       }),
     ).toBeInstanceOf(GeminiProvider)
+
+    expect(
+      createAIProvider({
+        AI_PROVIDER: "ollama",
+        OLLAMA_BASE_URL: "http://localhost:11434",
+        OLLAMA_MODEL: "llama3.2",
+        ...models,
+      }),
+    ).toBeInstanceOf(OllamaProvider)
 
     expect(createAIProvider(models)).toBeNull()
   })

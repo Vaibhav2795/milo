@@ -1,5 +1,5 @@
 import type { PrismaClient } from "../../generated/prisma/client.js"
-import type { UpsertTelegramUserInput } from "./user.types.js"
+import type { PreferredLanguage, UpsertTelegramUserInput } from "./user.types.js"
 
 export class UserRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -32,6 +32,17 @@ export class UserRepository {
         telegramUsername: input.telegramUsername ?? null,
         firstName: input.firstName ?? null,
         lastName: input.lastName ?? null,
+      },
+    })
+  }
+
+  async updatePreferredLanguage(id: string, preferredLanguage: PreferredLanguage) {
+    return this.prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        preferredLanguage,
       },
     })
   }

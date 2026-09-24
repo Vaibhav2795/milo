@@ -1,5 +1,5 @@
 import { UserRepository } from "./user.repository.js"
-import type { UpsertTelegramUserInput } from "./user.types.js"
+import type { PreferredLanguage, UpsertTelegramUserInput } from "./user.types.js"
 
 export class UserService {
   constructor(private readonly userRepository: UserRepository) {}
@@ -14,5 +14,9 @@ export class UserService {
     }
 
     return this.userRepository.createTelegramUser(input)
+  }
+
+  async updatePreferredLanguage(id: string, preferredLanguage: PreferredLanguage) {
+    return this.userRepository.updatePreferredLanguage(id, preferredLanguage)
   }
 }

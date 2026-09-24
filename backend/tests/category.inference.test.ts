@@ -63,8 +63,18 @@ describe("inferCategorySlug", () => {
     expect(inferCategorySlug("Flipkart")).toBe("shopping")
   })
 
+  it("maps family merchants to Family", () => {
+    expect(inferCategorySlug("mom")).toBe("family")
+    expect(inferCategorySlug("Mom")).toBe("family")
+    expect(inferCategorySlug("mother")).toBe("family")
+    expect(inferCategorySlug("dad")).toBe("family")
+    expect(inferCategorySlug("father")).toBe("family")
+    expect(inferCategorySlug("parents")).toBe("family")
+    expect(inferCategorySlug("brother")).toBe("family")
+    expect(inferCategorySlug("sister")).toBe("family")
+  })
+
   it("falls back to other when there is no match", () => {
-    expect(inferCategorySlug("Mom")).toBe("other")
     expect(inferCategorySlug("salary")).toBe("other")
     expect(inferCategorySlug(null)).toBe("other")
     expect(inferCategorySlug("")).toBe("other")

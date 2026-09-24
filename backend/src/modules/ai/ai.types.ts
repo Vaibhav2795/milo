@@ -7,6 +7,11 @@ export type CreateTransactionIntent = Extract<
   { intent: "CREATE_TRANSACTION" }
 >
 
+export type CreateTransactionsIntent = Extract<
+  FinancialIntentResult,
+  { intent: "CREATE_TRANSACTIONS" }
+>
+
 export type TransactionIntentType = CreateTransactionIntent["type"]
 
 export type SummaryIntent = Extract<FinancialIntentResult, { intent: "GET_SUMMARY" }>

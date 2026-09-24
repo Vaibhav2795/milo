@@ -81,6 +81,7 @@ export const UserScalarFieldEnum = {
   firstName: 'firstName',
   lastName: 'lastName',
   language: 'language',
+  preferredLanguage: 'preferredLanguage',
   currency: 'currency',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

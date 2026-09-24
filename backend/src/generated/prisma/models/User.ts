@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   firstName: string | null
   lastName: string | null
   language: $Enums.UserLanguage | null
+  preferredLanguage: $Enums.PreferredLanguage | null
   currency: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -43,6 +44,7 @@ export type UserMaxAggregateOutputType = {
   firstName: string | null
   lastName: string | null
   language: $Enums.UserLanguage | null
+  preferredLanguage: $Enums.PreferredLanguage | null
   currency: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -55,6 +57,7 @@ export type UserCountAggregateOutputType = {
   firstName: number
   lastName: number
   language: number
+  preferredLanguage: number
   currency: number
   createdAt: number
   updatedAt: number
@@ -69,6 +72,7 @@ export type UserMinAggregateInputType = {
   firstName?: true
   lastName?: true
   language?: true
+  preferredLanguage?: true
   currency?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +85,7 @@ export type UserMaxAggregateInputType = {
   firstName?: true
   lastName?: true
   language?: true
+  preferredLanguage?: true
   currency?: true
   createdAt?: true
   updatedAt?: true
@@ -93,6 +98,7 @@ export type UserCountAggregateInputType = {
   firstName?: true
   lastName?: true
   language?: true
+  preferredLanguage?: true
   currency?: true
   createdAt?: true
   updatedAt?: true
@@ -178,6 +184,7 @@ export type UserGroupByOutputType = {
   firstName: string | null
   lastName: string | null
   language: $Enums.UserLanguage
+  preferredLanguage: $Enums.PreferredLanguage | null
   currency: string
   createdAt: Date
   updatedAt: Date
@@ -211,6 +218,7 @@ export type UserWhereInput = {
   firstName?: Prisma.StringNullableFilter<"User"> | string | null
   lastName?: Prisma.StringNullableFilter<"User"> | string | null
   language?: Prisma.EnumUserLanguageFilter<"User"> | $Enums.UserLanguage
+  preferredLanguage?: Prisma.EnumPreferredLanguageNullableFilter<"User"> | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -225,6 +233,7 @@ export type UserOrderByWithRelationInput = {
   firstName?: Prisma.SortOrderInput | Prisma.SortOrder
   lastName?: Prisma.SortOrderInput | Prisma.SortOrder
   language?: Prisma.SortOrder
+  preferredLanguage?: Prisma.SortOrderInput | Prisma.SortOrder
   currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -242,6 +251,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   firstName?: Prisma.StringNullableFilter<"User"> | string | null
   lastName?: Prisma.StringNullableFilter<"User"> | string | null
   language?: Prisma.EnumUserLanguageFilter<"User"> | $Enums.UserLanguage
+  preferredLanguage?: Prisma.EnumPreferredLanguageNullableFilter<"User"> | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -256,6 +266,7 @@ export type UserOrderByWithAggregationInput = {
   firstName?: Prisma.SortOrderInput | Prisma.SortOrder
   lastName?: Prisma.SortOrderInput | Prisma.SortOrder
   language?: Prisma.SortOrder
+  preferredLanguage?: Prisma.SortOrderInput | Prisma.SortOrder
   currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -274,6 +285,7 @@ export type UserScalarWhereWithAggregatesInput = {
   firstName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   lastName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   language?: Prisma.EnumUserLanguageWithAggregatesFilter<"User"> | $Enums.UserLanguage
+  preferredLanguage?: Prisma.EnumPreferredLanguageNullableWithAggregatesFilter<"User"> | $Enums.PreferredLanguage | null
   currency?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -286,6 +298,7 @@ export type UserCreateInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -300,6 +313,7 @@ export type UserUncheckedCreateInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -314,6 +328,7 @@ export type UserUpdateInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -328,6 +343,7 @@ export type UserUncheckedUpdateInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -342,6 +358,7 @@ export type UserCreateManyInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -354,6 +371,7 @@ export type UserUpdateManyMutationInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -366,6 +384,7 @@ export type UserUncheckedUpdateManyInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -378,6 +397,7 @@ export type UserCountOrderByAggregateInput = {
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  preferredLanguage?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -390,6 +410,7 @@ export type UserMaxOrderByAggregateInput = {
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  preferredLanguage?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -402,6 +423,7 @@ export type UserMinOrderByAggregateInput = {
   firstName?: Prisma.SortOrder
   lastName?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  preferredLanguage?: Prisma.SortOrder
   currency?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -422,6 +444,10 @@ export type NullableStringFieldUpdateOperationsInput = {
 
 export type EnumUserLanguageFieldUpdateOperationsInput = {
   set?: $Enums.UserLanguage
+}
+
+export type NullableEnumPreferredLanguageFieldUpdateOperationsInput = {
+  set?: $Enums.PreferredLanguage | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -463,6 +489,7 @@ export type UserCreateWithoutTransactionsInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -476,6 +503,7 @@ export type UserUncheckedCreateWithoutTransactionsInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -505,6 +533,7 @@ export type UserUpdateWithoutTransactionsInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -518,6 +547,7 @@ export type UserUncheckedUpdateWithoutTransactionsInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -531,6 +561,7 @@ export type UserCreateWithoutChatMessagesInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -544,6 +575,7 @@ export type UserUncheckedCreateWithoutChatMessagesInput = {
   firstName?: string | null
   lastName?: string | null
   language?: $Enums.UserLanguage
+  preferredLanguage?: $Enums.PreferredLanguage | null
   currency?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -573,6 +605,7 @@ export type UserUpdateWithoutChatMessagesInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -586,6 +619,7 @@ export type UserUncheckedUpdateWithoutChatMessagesInput = {
   firstName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lastName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   language?: Prisma.EnumUserLanguageFieldUpdateOperationsInput | $Enums.UserLanguage
+  preferredLanguage?: Prisma.NullableEnumPreferredLanguageFieldUpdateOperationsInput | $Enums.PreferredLanguage | null
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -639,6 +673,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   firstName?: boolean
   lastName?: boolean
   language?: boolean
+  preferredLanguage?: boolean
   currency?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -654,6 +689,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   firstName?: boolean
   lastName?: boolean
   language?: boolean
+  preferredLanguage?: boolean
   currency?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -666,6 +702,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   firstName?: boolean
   lastName?: boolean
   language?: boolean
+  preferredLanguage?: boolean
   currency?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -678,12 +715,13 @@ export type UserSelectScalar = {
   firstName?: boolean
   lastName?: boolean
   language?: boolean
+  preferredLanguage?: boolean
   currency?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "telegramUserId" | "telegramUsername" | "firstName" | "lastName" | "language" | "currency" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "telegramUserId" | "telegramUsername" | "firstName" | "lastName" | "language" | "preferredLanguage" | "currency" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   transactions?: boolean | Prisma.User$transactionsArgs<ExtArgs>
   chatMessages?: boolean | Prisma.User$chatMessagesArgs<ExtArgs>
@@ -705,6 +743,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     firstName: string | null
     lastName: string | null
     language: $Enums.UserLanguage
+    preferredLanguage: $Enums.PreferredLanguage | null
     currency: string
     createdAt: Date
     updatedAt: Date
@@ -1139,6 +1178,7 @@ export interface UserFieldRefs {
   readonly firstName: Prisma.FieldRef<"User", 'String'>
   readonly lastName: Prisma.FieldRef<"User", 'String'>
   readonly language: Prisma.FieldRef<"User", 'UserLanguage'>
+  readonly preferredLanguage: Prisma.FieldRef<"User", 'PreferredLanguage'>
   readonly currency: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>

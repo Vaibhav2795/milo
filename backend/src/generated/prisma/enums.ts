@@ -19,6 +19,15 @@ export const UserLanguage = {
 export type UserLanguage = (typeof UserLanguage)[keyof typeof UserLanguage]
 
 
+export const PreferredLanguage = {
+  ENGLISH: 'ENGLISH',
+  HINDI: 'HINDI',
+  HINGLISH: 'HINGLISH'
+} as const
+
+export type PreferredLanguage = (typeof PreferredLanguage)[keyof typeof PreferredLanguage]
+
+
 export const TransactionType = {
   EXPENSE: 'EXPENSE',
   INCOME: 'INCOME',

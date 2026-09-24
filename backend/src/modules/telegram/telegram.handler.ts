@@ -61,6 +61,10 @@ export class TelegramHandler {
       this.aiParser.parse(text),
     )
 
+    if ("language" in intent && intent.language) {
+      await userService.updatePreferredLanguage(user.id, intent.language)
+    }
+
     const response = await handleIntent(intent, {
       userId: user.id,
       message,

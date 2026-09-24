@@ -14,6 +14,103 @@ describe("AIParser", () => {
     })
   })
 
+  it("keeps the detected language on a single transaction", async () => {
+    const cases = [
+      {
+        text: "I spent 500 on Swiggy",
+        language: "ENGLISH",
+      },
+      {
+        text: "मैंने Swiggy पर 500 खर्च किए",
+        language: "HINDI",
+      },
+      {
+        text: "maine Swiggy pe 500 kharch kiye",
+        language: "HINGLISH",
+      },
+    ] as const
+
+    for (const testCase of cases) {
+      const provider: AIProvider = {
+        name: "fake",
+        complete: vi.fn(async () =>
+          JSON.stringify({
+            intent: "CREATE_TRANSACTION",
+            language: testCase.language,
+            type: "EXPENSE",
+            amount: "500",
+            merchant: "Swiggy",
+            currency: "INR",
+            transactionDate: null,
+          }),
+        ),
+      }
+      const parser = new AIParser(new AIService(provider))
+
+      await expect(parser.parse(testCase.text)).resolves.toEqual({
+        intent: "CREATE_TRANSACTION",
+        language: testCase.language,
+        type: "EXPENSE",
+        amount: "500",
+        merchant: "Swiggy",
+        currency: "INR",
+        transactionDate: null,
+      })
+    }
+  })
+
+  it("keeps language at the top level for multiple transactions", async () => {
+    const provider: AIProvider = {
+      name: "fake",
+      complete: vi.fn(async () =>
+        JSON.stringify({
+          intent: "CREATE_TRANSACTIONS",
+          language: "HINGLISH",
+          transactions: [
+            {
+              type: "INCOME",
+              amount: "50000",
+              merchant: "Salary",
+              currency: "INR",
+              transactionDate: null,
+            },
+            {
+              type: "EXPENSE",
+              amount: "1200",
+              merchant: "electricity",
+              currency: "INR",
+              transactionDate: null,
+            },
+          ],
+        }),
+      ),
+    }
+    const parser = new AIParser(new AIService(provider))
+
+    await expect(
+      parser.parse("salary 50000 aayi aur electricity pe 1200 kharch kiye"),
+    ).resolves.toEqual({
+      intent: "CREATE_TRANSACTIONS",
+      language: "HINGLISH",
+      transactions: [
+        {
+          type: "INCOME",
+          amount: "50000",
+          merchant: "Salary",
+          currency: "INR",
+          transactionDate: null,
+        },
+        {
+          type: "EXPENSE",
+          amount: "1200",
+          merchant: "electricity",
+          currency: "INR",
+          transactionDate: null,
+        },
+      ],
+    })
+  })
+
   it("returns UNKNOWN when the provider fails", async () => {
     const provider: AIProvider = {
       name: "fake",

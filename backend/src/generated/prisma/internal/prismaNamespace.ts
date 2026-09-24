@@ -837,6 +837,7 @@ export const UserScalarFieldEnum = {
   firstName: 'firstName',
   lastName: 'lastName',
   language: 'language',
+  preferredLanguage: 'preferredLanguage',
   currency: 'currency',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -956,6 +957,20 @@ export type EnumUserLanguageFieldRefInput<$PrismaModel> = FieldRefInputType<$Pri
  * Reference to a field of type 'UserLanguage[]'
  */
 export type ListEnumUserLanguageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserLanguage[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PreferredLanguage'
+ */
+export type EnumPreferredLanguageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PreferredLanguage'>
+    
+
+
+/**
+ * Reference to a field of type 'PreferredLanguage[]'
+ */
+export type ListEnumPreferredLanguageFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PreferredLanguage[]'>
     
 
 

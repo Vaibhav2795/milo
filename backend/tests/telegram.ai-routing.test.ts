@@ -11,6 +11,7 @@ const { userService, transactionService, financialService, categoryService } =
   vi.hoisted(() => ({
   userService: {
     getOrCreateTelegramUser: vi.fn(),
+    updatePreferredLanguage: vi.fn(),
   },
   transactionService: {
     createTransaction: vi.fn(),
@@ -73,12 +74,14 @@ function createHandler(provider: AIProvider | null) {
 describe("Telegram AI routing", () => {
   beforeEach(() => {
     userService.getOrCreateTelegramUser.mockReset()
+    userService.updatePreferredLanguage.mockReset()
     transactionService.createTransaction.mockReset()
     financialService.getMonthlySummary.mockReset()
     financialService.getRecentTransactions.mockReset()
     categoryService.getCategoryBySlug.mockReset()
 
     userService.getOrCreateTelegramUser.mockResolvedValue({ id: "user-1" })
+    userService.updatePreferredLanguage.mockResolvedValue({ id: "user-1" })
     categoryService.getCategoryBySlug.mockImplementation(async (slug: string) => ({
       id: `category-${slug}`,
       name: slug === "food" ? "Food" : slug === "bills" ? "Bills" : "Other",
@@ -97,6 +100,7 @@ describe("Telegram AI routing", () => {
     await handler.handleMessage(makeMessage("/expense 450 Swiggy"))
 
     expect(complete).not.toHaveBeenCalled()
+    expect(userService.updatePreferredLanguage).not.toHaveBeenCalled()
     expect(transactionService.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "EXPENSE",
@@ -133,7 +137,7 @@ describe("Telegram AI routing", () => {
         transactionDate: null,
       }),
     )
-    const { handler } = createHandler({ name: "gemini", complete })
+    const { handler, telegramClient } = createHandler({ name: "gemini", complete })
 
     await handler.handleMessage(makeMessage("spent 450 on Swiggy"))
 
@@ -142,6 +146,7 @@ describe("Telegram AI routing", () => {
         user: "spent 450 on Swiggy",
       }),
     )
+    expect(transactionService.createTransaction).toHaveBeenCalledTimes(1)
     expect(transactionService.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "EXPENSE",
@@ -150,7 +155,220 @@ describe("Telegram AI routing", () => {
         categoryId: "category-food",
       }),
     )
+    expect(telegramClient.sendMessage).toHaveBeenCalledWith(
+      123,
+      expect.stringContaining("Swiggy mein add kar diya"),
+    )
+    expect(userService.updatePreferredLanguage).not.toHaveBeenCalled()
   })
+
+  it("creates two transactions from CREATE_TRANSACTIONS", async () => {
+    transactionService.createTransaction
+      .mockResolvedValueOnce({
+        amount: { toString: () => "50000" },
+        category: { name: "Salary" },
+      })
+      .mockResolvedValueOnce({
+        amount: { toString: () => "500" },
+        category: { name: "Other" },
+      })
+
+    const complete = vi.fn().mockResolvedValue(
+      JSON.stringify({
+        intent: "CREATE_TRANSACTIONS",
+        transactions: [
+          {
+            type: "INCOME",
+            amount: "50000",
+            merchant: "Salary",
+            currency: "INR",
+            transactionDate: null,
+          },
+          {
+            type: "TRANSFER",
+            amount: "500",
+            merchant: "Mom",
+            currency: "INR",
+            transactionDate: null,
+          },
+        ],
+      }),
+    )
+    const { handler, telegramClient } = createHandler({ name: "gemini", complete })
+    const message = makeMessage("received 50000 salary and transferred 500 to mom")
+
+    await handler.handleMessage(message)
+
+    expect(transactionService.createTransaction).toHaveBeenCalledTimes(2)
+    expect(transactionService.createTransaction).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        type: "INCOME",
+        amount: "50000",
+        merchant: "Salary",
+        source: "TELEGRAM",
+        sourceMessageId: "42",
+        rawInput: message.text,
+        transactionDate: new Date(1_700_000_000 * 1000),
+      }),
+    )
+    expect(transactionService.createTransaction).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        type: "TRANSFER",
+        amount: "500",
+        merchant: "Mom",
+        source: "TELEGRAM",
+        sourceMessageId: "42",
+        rawInput: message.text,
+        transactionDate: new Date(1_700_000_000 * 1000),
+      }),
+    )
+    expect(telegramClient.sendMessage).toHaveBeenCalledWith(
+      123,
+      [
+        "2 transactions add kar diye:",
+        "",
+        "₹50000 Salary mein add kar diya 💰",
+        "₹500 Mom mein add kar diya 💸",
+      ].join("\n"),
+    )
+  })
+
+  it.each([
+    ["ENGLISH", "₹500 added to Swiggy 🍔"],
+    ["HINDI", "₹500 Swiggy में जोड़ दिया 🍔"],
+    ["HINGLISH", "₹500 Swiggy mein add kar diya 🍔"],
+  ] as const)(
+    "confirms one transaction in %s",
+    async (language, confirmation) => {
+      transactionService.createTransaction.mockResolvedValue({
+        amount: { toString: () => "500" },
+        category: { name: "Food" },
+      })
+
+      const complete = vi.fn().mockResolvedValue(
+        JSON.stringify({
+          intent: "CREATE_TRANSACTION",
+          language,
+          type: "EXPENSE",
+          amount: "500",
+          merchant: "Swiggy",
+          currency: "INR",
+          transactionDate: null,
+        }),
+      )
+      const { handler, telegramClient } = createHandler({ name: "gemini", complete })
+
+      await handler.handleMessage(makeMessage("spent 500 on Swiggy"))
+
+      expect(transactionService.createTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "EXPENSE",
+          amount: "500",
+          merchant: "Swiggy",
+          currency: "INR",
+          categoryId: "category-food",
+          source: "TELEGRAM",
+        }),
+      )
+      expect(telegramClient.sendMessage).toHaveBeenCalledWith(
+        123,
+        expect.stringContaining(confirmation),
+      )
+      expect(userService.updatePreferredLanguage).toHaveBeenCalledWith(
+        "user-1",
+        language,
+      )
+    },
+  )
+
+  it.each([
+    [
+      "ENGLISH",
+      ["Added 2 transactions:", "", "₹500 added to Swiggy 🍔", "₹500 added to Mom 👨‍👩‍👦"],
+    ],
+    [
+      "HINDI",
+      [
+        "2 लेन-देन जोड़ दिए:",
+        "",
+        "₹500 Swiggy में जोड़ दिया 🍔",
+        "₹500 Mom में जोड़ दिया 👨‍👩‍👦",
+      ],
+    ],
+    [
+      "HINGLISH",
+      [
+        "2 transactions add kar diye:",
+        "",
+        "₹500 Swiggy mein add kar diya 🍔",
+        "₹500 Mom mein add kar diya 👨‍👩‍👦",
+      ],
+    ],
+  ] as const)(
+    "confirms multiple transactions in %s",
+    async (language, lines) => {
+      transactionService.createTransaction
+        .mockResolvedValueOnce({
+          amount: { toString: () => "500" },
+          category: { name: "Food" },
+        })
+        .mockResolvedValueOnce({
+          amount: { toString: () => "500" },
+          category: { name: "Family" },
+        })
+
+      const complete = vi.fn().mockResolvedValue(
+        JSON.stringify({
+          intent: "CREATE_TRANSACTIONS",
+          language,
+          transactions: [
+            {
+              type: "EXPENSE",
+              amount: "500",
+              merchant: "Swiggy",
+              currency: "INR",
+              transactionDate: null,
+            },
+            {
+              type: "TRANSFER",
+              amount: "500",
+              merchant: "Mom",
+              currency: "INR",
+              transactionDate: null,
+            },
+          ],
+        }),
+      )
+      const { handler, telegramClient } = createHandler({ name: "gemini", complete })
+
+      await handler.handleMessage(makeMessage("spent 500 on Swiggy and sent 500 to mom"))
+
+      expect(transactionService.createTransaction).toHaveBeenCalledTimes(2)
+      expect(transactionService.createTransaction).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          type: "EXPENSE",
+          amount: "500",
+          merchant: "Swiggy",
+        }),
+      )
+      expect(transactionService.createTransaction).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          type: "TRANSFER",
+          amount: "500",
+          merchant: "Mom",
+        }),
+      )
+      expect(telegramClient.sendMessage).toHaveBeenCalledWith(123, lines.join("\n"))
+      expect(userService.updatePreferredLanguage).toHaveBeenCalledWith(
+        "user-1",
+        language,
+      )
+    },
+  )
 
   it("creates the transaction when the model date is invalid", async () => {
     const complete = vi.fn().mockResolvedValue(

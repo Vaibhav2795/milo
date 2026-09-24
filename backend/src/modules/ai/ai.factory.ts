@@ -5,16 +5,19 @@ import type { AIProvider } from "./ai.provider.js"
 import { AIService } from "./ai.service.js"
 import { DeepSeekProvider } from "./providers/deepseek.provider.js"
 import { GeminiProvider } from "./providers/gemini.provider.js"
+import { OllamaProvider } from "./providers/ollama.provider.js"
 import { OpenAIProvider } from "./providers/openai.provider.js"
 
 export interface AIProviderConfig {
-  AI_PROVIDER?: "openai" | "deepseek" | "gemini"
+  AI_PROVIDER?: "openai" | "deepseek" | "gemini" | "ollama"
   OPENAI_API_KEY?: string
   OPENAI_MODEL: string
   DEEPSEEK_API_KEY?: string
   DEEPSEEK_MODEL: string
   GEMINI_API_KEY?: string
   GEMINI_MODEL: string
+  OLLAMA_BASE_URL?: string
+  OLLAMA_MODEL?: string
 }
 
 export function createAIProvider(config: AIProviderConfig): AIProvider | null {
@@ -40,6 +43,17 @@ export function createAIProvider(config: AIProviderConfig): AIProvider | null {
     }
 
     return new GeminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+  }
+
+  if (config.AI_PROVIDER === "ollama") {
+    if (!config.OLLAMA_MODEL) {
+      return missingKey("ollama", "OLLAMA_MODEL")
+    }
+
+    return new OllamaProvider(
+      config.OLLAMA_BASE_URL ?? "http://localhost:11434",
+      config.OLLAMA_MODEL,
+    )
   }
 
   return null

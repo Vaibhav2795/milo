@@ -1,8 +1,19 @@
 import { categoryService, financialService, transactionService } from "../index.js"
-import type { CreateTransactionIntent } from "../ai/ai.types.js"
+import type {
+  CreateTransactionIntent,
+  CreateTransactionsIntent,
+} from "../ai/ai.types.js"
 import { inferCategorySlug } from "../categories/category.inference.js"
 import type { RoutedIntent } from "./message.router.js"
 import type { TelegramMessage } from "./telegram.types.js"
+
+type TransactionDraft = {
+  type: CreateTransactionIntent["type"]
+  amount: string
+  merchant: string | null
+  currency: string
+  transactionDate: string | null
+}
 
 export async function handleIntent(
   intent: RoutedIntent,
@@ -30,6 +41,9 @@ export async function handleIntent(
     case "CREATE_TRANSACTION":
       return createTransactionReply(intent, context.userId, context.message)
 
+    case "CREATE_TRANSACTIONS":
+      return createTransactionsReply(intent, context.userId, context.message)
+
     case "GET_SUMMARY": {
       const now = new Date()
 
@@ -39,14 +53,11 @@ export async function handleIntent(
         now.getUTCMonth() + 1,
       )
 
-      return [
-        `${getMonthName(now.getUTCMonth())} ka summary:`,
-        "",
-        `Income: ₹${summary.income.toString()}`,
-        `Expenses: ₹${summary.expenses.toString()}`,
-        `Transfers: ₹${summary.transfers.toString()}`,
-        `Savings: ₹${summary.netSavings.toString()}`,
-      ].join("\n")
+      return formatSummaryReply(
+        replyLanguage(intent.language),
+        now.getUTCMonth(),
+        summary,
+      )
     }
 
     case "GET_TRANSACTIONS": {
@@ -85,29 +96,14 @@ async function createTransactionReply(
   userId: string,
   message: TelegramMessage,
 ): Promise<string> {
-  const merchant = intent.merchant?.trim() || null
-  const category = await categoryService.getCategoryBySlug(
-    inferCategorySlug(merchant),
-  )
-
-  const transaction = await transactionService.createTransaction({
-    userId,
-    type: intent.type,
-    amount: intent.amount,
-    merchant,
-    currency: intent.currency,
-    categoryId: category?.id ?? null,
-    source: "TELEGRAM",
-    sourceMessageId: String(message.message_id),
-    rawInput: message.text,
-    transactionDate: resolveTransactionDate(intent, message),
-  })
-
-  const label = merchant ?? "Unknown"
+  const transaction = await createTransactionFromDraft(intent, userId, message)
+  const label = intent.merchant?.trim() || "Unknown"
+  const language = replyLanguage(intent.language)
+  const amount = transaction.amount.toString()
 
   if (intent.type === "INCOME") {
     return [
-      `₹${transaction.amount.toString()} income add kar diya 💰`,
+      formatIncomeLine(language, amount),
       "",
       `Source: ${label}`,
       "Type: Income",
@@ -116,7 +112,7 @@ async function createTransactionReply(
 
   if (intent.type === "TRANSFER") {
     return [
-      `₹${transaction.amount.toString()} transfer record kar diya.`,
+      formatTransferLine(language, amount),
       "",
       `To: ${label}`,
       "Type: Transfer",
@@ -124,11 +120,126 @@ async function createTransactionReply(
   }
 
   return [
-    `₹${transaction.amount.toString()} ${label} mein add kar diya ${categoryEmoji(transaction.category?.name)}`,
+    formatAddedLine(
+      language,
+      amount,
+      label,
+      categoryEmoji(transaction.category?.name),
+    ),
     "",
     `Category: ${transaction.category?.name ?? "Other"}`,
     "Type: Expense",
   ].join("\n")
+}
+
+async function createTransactionsReply(
+  intent: CreateTransactionsIntent,
+  userId: string,
+  message: TelegramMessage,
+): Promise<string> {
+  const language = replyLanguage(intent.language)
+  const created = []
+
+  for (const draft of intent.transactions) {
+    const transaction = await createTransactionFromDraft(draft, userId, message)
+    created.push({
+      amount: transaction.amount.toString(),
+      merchant: draft.merchant?.trim() || "Unknown",
+      emoji: categoryEmoji(transaction.category?.name),
+    })
+  }
+
+  const lines = created.map((transaction) =>
+    formatAddedLine(
+      language,
+      transaction.amount,
+      transaction.merchant,
+      transaction.emoji,
+    ),
+  )
+
+  return [formatBatchHeader(language, created.length), "", ...lines].join("\n")
+}
+
+async function createTransactionFromDraft(
+  draft: TransactionDraft,
+  userId: string,
+  message: TelegramMessage,
+) {
+  const merchant = draft.merchant?.trim() || null
+  const category = await categoryService.getCategoryBySlug(
+    inferCategorySlug(merchant),
+  )
+
+  return transactionService.createTransaction({
+    userId,
+    type: draft.type,
+    amount: draft.amount,
+    merchant,
+    currency: draft.currency,
+    categoryId: category?.id ?? null,
+    source: "TELEGRAM",
+    sourceMessageId: String(message.message_id),
+    rawInput: message.text,
+    transactionDate: resolveTransactionDate(draft, message),
+  })
+}
+
+type ReplyLanguage = "ENGLISH" | "HINDI" | "HINGLISH"
+
+function replyLanguage(
+  language: ReplyLanguage | undefined,
+): ReplyLanguage {
+  return language ?? "HINGLISH"
+}
+
+function formatAddedLine(
+  language: ReplyLanguage,
+  amount: string,
+  merchant: string,
+  emoji: string,
+): string {
+  switch (language) {
+    case "ENGLISH":
+      return `₹${amount} added to ${merchant} ${emoji}`
+    case "HINDI":
+      return `₹${amount} ${merchant} में जोड़ दिया ${emoji}`
+    case "HINGLISH":
+      return `₹${amount} ${merchant} mein add kar diya ${emoji}`
+  }
+}
+
+function formatIncomeLine(language: ReplyLanguage, amount: string): string {
+  switch (language) {
+    case "ENGLISH":
+      return `₹${amount} income added 💰`
+    case "HINDI":
+      return `₹${amount} आय जोड़ दी 💰`
+    case "HINGLISH":
+      return `₹${amount} income add kar diya 💰`
+  }
+}
+
+function formatTransferLine(language: ReplyLanguage, amount: string): string {
+  switch (language) {
+    case "ENGLISH":
+      return `₹${amount} transfer recorded.`
+    case "HINDI":
+      return `₹${amount} ट्रांसफर दर्ज कर दिया।`
+    case "HINGLISH":
+      return `₹${amount} transfer record kar diya.`
+  }
+}
+
+function formatBatchHeader(language: ReplyLanguage, count: number): string {
+  switch (language) {
+    case "ENGLISH":
+      return `Added ${count} transactions:`
+    case "HINDI":
+      return `${count} लेन-देन जोड़ दिए:`
+    case "HINGLISH":
+      return `${count} transactions add kar diye:`
+  }
 }
 
 function categoryEmoji(categoryName: string | null | undefined): string {
@@ -166,14 +277,14 @@ function categoryEmoji(categoryName: string | null | undefined): string {
 }
 
 function resolveTransactionDate(
-  intent: CreateTransactionIntent,
+  draft: Pick<TransactionDraft, "transactionDate">,
   message: TelegramMessage,
 ): Date {
-  if (!intent.transactionDate) {
+  if (!draft.transactionDate) {
     return new Date(message.date * 1000)
   }
 
-  return new Date(intent.transactionDate)
+  return new Date(draft.transactionDate)
 }
 
 function unknownReply(source: "command" | "ai", aiEnabled: boolean): string {
@@ -206,6 +317,74 @@ function unknownReply(source: "command" | "ai", aiEnabled: boolean): string {
     "/expense 450 Swiggy",
     'or say "spent 450 on Swiggy"',
   ].join("\n")
+}
+
+const HINDI_MONTHS = [
+  "जनवरी",
+  "फरवरी",
+  "मार्च",
+  "अप्रैल",
+  "मई",
+  "जून",
+  "जुलाई",
+  "अगस्त",
+  "सितंबर",
+  "अक्टूबर",
+  "नवंबर",
+  "दिसंबर",
+]
+
+function formatSummaryReply(
+  language: ReplyLanguage,
+  monthIndex: number,
+  summary: {
+    income: { toString(): string }
+    expenses: { toString(): string }
+    transfers: { toString(): string }
+    netSavings: { toString(): string }
+  },
+): string {
+  const income = formatInr(summary.income)
+  const expenses = formatInr(summary.expenses)
+  const transfers = formatInr(summary.transfers)
+  const netSavings = formatInr(summary.netSavings)
+  const month = getMonthName(monthIndex)
+
+  if (language === "HINDI") {
+    return [
+      `📊 ${HINDI_MONTHS[monthIndex]} का सारांश`,
+      "",
+      `💰 आय: ${income}`,
+      `💸 खर्च: ${expenses}`,
+      `↔️ ट्रांसफर: ${transfers}`,
+      `💵 बचत: ${netSavings}`,
+    ].join("\n")
+  }
+
+  const title =
+    language === "ENGLISH" ? `${month} Summary` : `${month} ka Summary`
+
+  return [
+    `📊 ${title}`,
+    "",
+    `💰 Income: ${income}`,
+    `💸 Expenses: ${expenses}`,
+    `↔️ Transfers: ${transfers}`,
+    `💵 Net Savings: ${netSavings}`,
+  ].join("\n")
+}
+
+function formatInr(value: { toString(): string }): string {
+  const [whole = "", fraction = ""] = value.toString().split(".")
+  const sign = whole.startsWith("-") ? "-" : ""
+  const digits = sign ? whole.slice(1) : whole
+  const grouped =
+    digits.length > 3
+      ? `${digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${digits.slice(-3)}`
+      : digits
+  const trimmedFraction = fraction.replace(/0+$/, "")
+
+  return `₹${sign}${grouped}${trimmedFraction ? `.${trimmedFraction}` : ""}`
 }
 
 function getMonthName(month: number): string {

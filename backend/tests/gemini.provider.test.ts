@@ -81,6 +81,7 @@ describe("GeminiProvider", () => {
     expect(body.generationConfig.temperature).toBe(0)
     expect(body.generationConfig.responseSchema.anyOf[0].required).toEqual([
       "intent",
+      "language",
       "type",
       "amount",
       "merchant",
