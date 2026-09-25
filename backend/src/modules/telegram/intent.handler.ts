@@ -2,12 +2,15 @@ import {
   budgetService,
   categoryService,
   financialService,
+  insightsService,
+  merchantRuleService,
   preferencesService,
   recurringTransactionService,
   transactionService,
 } from "../index.js"
 import type {
   CreateBudgetIntent,
+  TransactionsIntent,
   CreateRecurringTransactionIntent,
   CreateTransactionIntent,
   CreateTransactionsIntent,
@@ -18,9 +21,31 @@ import type {
   UpdateRecurringTransactionIntent,
 } from "../ai/ai.types.js"
 import { BudgetConflictError } from "../budgets/budget.errors.js"
+import type { FinancialInsight } from "../insights/insights.service.js"
 import type { BudgetView } from "../budgets/budget.types.js"
 import { inferCategorySlug } from "../categories/category.inference.js"
+import { normalizeMerchant } from "../transaction-input/merchant-normalizer.js"
+import { resolveQueryDates } from "../transactions/transaction-query.dates.js"
+import { TransactionQueryError } from "../transactions/transaction-query.validation.js"
+import {
+  contributionsReply,
+  createContributionReply,
+  createGoalReply,
+  deleteContributionReply,
+  deleteGoalReply,
+  listGoalsReply,
+  progressReply,
+  showGoalReply,
+  updateGoalReply,
+} from "./goal-replies.js"
 import type { RoutedIntent } from "./message.router.js"
+import {
+  createMerchantRuleReply,
+  deleteMerchantRuleReply,
+  deleteTransactionReply,
+  listMerchantRulesReply,
+  updateTransactionReply,
+} from "./transaction-correction.js"
 import type { TelegramMessage } from "./telegram.types.js"
 
 type TransactionDraft = {
@@ -52,6 +77,7 @@ export async function handleIntent(
         "/transfer 10000 Mom",
         "/summary",
         "/transactions",
+        "/insights",
       ].join("\n")
 
     case "CREATE_TRANSACTION":
@@ -100,35 +126,409 @@ export async function handleIntent(
     case "DELETE_RECURRING_TRANSACTION":
       return deleteRecurringReply(intent, context.userId)
 
-    case "GET_TRANSACTIONS": {
-      const transactions = await financialService.getRecentTransactions(
-        context.userId,
-        10,
-      )
+    case "UPDATE_TRANSACTION":
+      return updateTransactionReply(intent, context.userId, String(context.message.chat.id))
 
-      if (transactions.length === 0) {
-        return "Abhi koi transactions nahi hain."
-      }
+    case "DELETE_TRANSACTION":
+      return deleteTransactionReply(intent, context.userId, String(context.message.chat.id))
 
-      const lines = transactions.map((transaction) => {
-        const sign =
-          transaction.type === "EXPENSE"
-            ? "-"
-            : transaction.type === "INCOME"
-              ? "+"
-              : "→"
+    case "CREATE_MERCHANT_RULE":
+      return createMerchantRuleReply(intent, context.userId)
 
-        const merchant = transaction.merchant ?? "Unknown"
+    case "DELETE_MERCHANT_RULE":
+      return deleteMerchantRuleReply(intent, context.userId)
 
-        return `${sign} ₹${transaction.amount.toString()} ${merchant}`
-      })
+    case "GET_MERCHANT_RULES":
+      return listMerchantRulesReply(intent, context.userId)
 
-      return ["Recent transactions:", "", ...lines].join("\n")
-    }
+    case "GET_TRANSACTIONS":
+      return listTransactionsReply(intent, context.userId)
+
+    case "GET_INSIGHTS":
+      return listInsightsReply(intent.language, context.userId)
+
+    case "CREATE_GOAL":
+      return createGoalReply(intent, context.userId, String(context.message.chat.id), context.message.text)
+
+    case "GET_GOALS":
+      return listGoalsReply(intent, context.userId)
+
+    case "GET_GOAL":
+      return showGoalReply(intent, context.userId, String(context.message.chat.id))
+
+    case "UPDATE_GOAL":
+      return updateGoalReply(intent, context.userId, String(context.message.chat.id))
+
+    case "DELETE_GOAL":
+      return deleteGoalReply(intent, context.userId, String(context.message.chat.id))
+
+    case "CREATE_GOAL_CONTRIBUTION":
+      return createContributionReply(intent, context.userId, String(context.message.chat.id))
+
+    case "GET_GOAL_PROGRESS":
+      return progressReply(intent, context.userId, String(context.message.chat.id))
+
+    case "GET_GOAL_CONTRIBUTIONS":
+      return contributionsReply(intent, context.userId, String(context.message.chat.id))
+
+    case "DELETE_GOAL_CONTRIBUTION":
+      return deleteContributionReply(intent, context.userId, String(context.message.chat.id))
 
     case "UNKNOWN":
       return unknownReply(intent.source, context.aiEnabled)
   }
+}
+
+const INSIGHT_ICONS: Record<string, string> = {
+  SAVINGS_RATE: "💰",
+  TOP_CATEGORY: "💡",
+  TOP_MERCHANT: "🏪",
+  BUDGET_WARNING: "🎯",
+  OVER_BUDGET: "⚠️",
+  TOTAL_SPENDING: "💸",
+}
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+]
+
+async function listInsightsReply(
+  language: ReplyLanguage | undefined,
+  userId: string,
+): Promise<string> {
+  const savedLanguage = await replyLanguage(userId, language)
+
+  try {
+    const insights = await insightsService.getInsights(userId)
+    return formatInsightsReply(savedLanguage, new Date().getUTCMonth(), insights)
+  } catch (error) {
+    console.error(error)
+    return insightsErrorReply(savedLanguage)
+  }
+}
+
+function formatInsightsReply(
+  language: ReplyLanguage,
+  monthIndex: number,
+  insights: FinancialInsight[],
+): string {
+  if (insights.length === 0) {
+    return emptyInsightsReply(language)
+  }
+
+  const month = MONTH_NAMES[monthIndex] ?? ""
+  const blocks = insights.map((insight) => formatInsightCard(insight))
+
+  return [insightsHeader(language, month), "", blocks.join("\n\n")].join("\n")
+}
+
+function formatInsightCard(insight: FinancialInsight): string {
+  const icon = INSIGHT_ICONS[insight.type]
+  const card = insightCard(insight)
+  const title = icon ? `${icon} ${card.title}` : card.title
+
+  return `${title}\n${card.body}`
+}
+
+function insightCard(insight: FinancialInsight): { title: string; body: string } {
+  if (insight.type === "BUDGET_WARNING" || insight.type === "OVER_BUDGET") {
+    const name = insight.title.match(/your (.+) budget/i)?.[1] ?? "Budget"
+
+    return { title: `${name} budget`, body: insight.description }
+  }
+
+  if (insight.type === "TOP_CATEGORY") {
+    const match = insight.description.match(/spent (₹[\d,.]+) on (.+) this month/i)
+
+    return {
+      title: "Top spending category",
+      body: match?.[1] && match[2] ? `${match[2]} — ${match[1]} this month.` : insight.description,
+    }
+  }
+
+  if (insight.type === "TOP_MERCHANT") {
+    const name = insight.title.match(/^(.+) is your highest-spending merchant/i)?.[1]
+    const match = insight.description.match(/spent (₹[\d,.]+) across (\d+) transactions?/i)
+
+    return {
+      title: "Top merchant",
+      body:
+        name && match?.[1] && match?.[2]
+          ? `${name} — ${match[1]} across ${match[2]} ${match[2] === "1" ? "transaction" : "transactions"}.`
+          : insight.description,
+    }
+  }
+
+  if (insight.type === "SAVINGS_RATE") {
+    const rate = insight.title.match(/saving ([\d.]+%)/i)?.[1]
+
+    return {
+      title: "Savings",
+      body: rate ? `${rate} of your income this month.` : insight.title,
+    }
+  }
+
+  if (insight.type === "TOTAL_SPENDING") {
+    const amount = insight.title.match(/(₹[\d,.]+)/)?.[1]
+
+    return {
+      title: "Total expenses",
+      body: amount ? `${amount} this month.` : insight.title,
+    }
+  }
+
+  return { title: insight.title, body: insight.description }
+}
+
+function insightsHeader(language: ReplyLanguage, month: string) {
+  if (language === "HINDI") {
+    return `${month} की insights`
+  }
+
+  if (language === "HINGLISH") {
+    return `${month} ke insights`
+  }
+
+  return `Your ${month} insights`
+}
+
+function emptyInsightsReply(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "अभी कोई नया insight नहीं है। पैसे ट्रैक करते रहो, उपयोगी पैटर्न मिलने पर मैं बताऊँगा।"
+  }
+
+  if (language === "HINGLISH") {
+    return "Abhi koi naya insight nahi hai. Paisa track karte raho, useful patterns milne par main bataunga."
+  }
+
+  return "No new insights yet. Keep tracking your money and I'll surface useful patterns here."
+}
+
+function insightsErrorReply(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "अभी insights लोड नहीं हो पाईं। फिर से कोशिश करें।"
+  }
+
+  if (language === "HINGLISH") {
+    return "Abhi insights load nahi ho payi. Phir se try karo."
+  }
+
+  return "I couldn't load your insights right now. Please try again."
+}
+
+async function listTransactionsReply(
+  intent: TransactionsIntent,
+  userId: string,
+): Promise<string> {
+  const language = await replyLanguage(userId, intent.language)
+  const preferences = await preferencesService.find(userId)
+  const timeZone = preferences?.timezone || "Asia/Kolkata"
+
+  let categoryId: string | undefined
+  if (intent.category) {
+    const category = await findCategory(intent.category)
+
+    if (!category) {
+      return unknownCategoryReply(language)
+    }
+
+    categoryId = category.id
+  }
+
+  let dates: { dateFrom?: Date; dateTo?: Date }
+  try {
+    dates = resolveQueryDates({
+      dateFrom: intent.dateFrom,
+      dateTo: intent.dateTo,
+      timeZone,
+      now: new Date(),
+    })
+  } catch {
+    return dateNotUnderstoodReply(language)
+  }
+
+  const merchant = intent.merchant ? normalizeMerchant(intent.merchant) : null
+
+  try {
+    const result = await transactionService.queryTransactions({
+      userId,
+      ...(merchant && { merchant }),
+      ...(categoryId && { categoryId }),
+      ...(intent.type && { type: intent.type }),
+      ...dates,
+      ...(intent.minAmount && { minAmount: intent.minAmount }),
+      ...(intent.maxAmount && { maxAmount: intent.maxAmount }),
+      sortBy: intent.sortBy ?? "DATE_DESC",
+      ...(intent.limit ? { limit: intent.limit } : {}),
+    })
+
+    return formatTransactionQueryReply({
+      language,
+      timeZone,
+      merchant,
+      category: intent.category ?? null,
+      items: result.items,
+      total: result.total,
+      hasMore: result.hasMore,
+    })
+  } catch (error) {
+    if (error instanceof TransactionQueryError) {
+      return error.message
+    }
+
+    throw error
+  }
+}
+
+function formatTransactionQueryReply(input: {
+  language: ReplyLanguage
+  timeZone: string
+  merchant: string | null
+  category: string | null
+  items: Array<{
+    amount: { toString(): string }
+    merchant: string | null
+    transactionDate: Date
+  }>
+  total: number
+  hasMore: boolean
+}): string {
+  const label = input.merchant ?? input.category
+
+  if (input.items.length === 0) {
+    return emptyTransactionsReply(input.language, label)
+  }
+
+  const title = label
+    ? transactionTitle(input.language, label)
+    : transactionsTitle(input.language)
+  const lines = input.items.map((item) => {
+    const amount = formatQueryInr(item.amount.toString())
+    const name = item.merchant ?? label ?? "Transaction"
+    const date = formatQueryDate(item.transactionDate, input.timeZone)
+    return `• ${amount} ${name} — ${date}`
+  })
+  const footer = input.hasMore
+    ? moreTransactionsReply(input.language, input.items.length, input.total)
+    : showingTransactionsReply(input.language, input.items.length)
+
+  return [title, "", ...lines, "", footer].join("\n")
+}
+
+function unknownCategoryReply(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "यह category नहीं मिली। Food, Groceries, Transport, Bills, या अपनी categories में से कोई एक आज़माएँ।"
+  }
+
+  if (language === "HINGLISH") {
+    return "Ye category nahi mili. Food, Groceries, Transport, Bills, ya apni categories mein se koi ek try karo."
+  }
+
+  return "I couldn't find that category. Try Food, Groceries, Transport, Bills, or another category from your categories."
+}
+
+function dateNotUnderstoodReply(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "यह तारीख समझ नहीं आई।"
+  }
+
+  if (language === "HINGLISH") {
+    return "Ye date samajh nahi aayi."
+  }
+
+  return "I couldn't understand that date."
+}
+
+function emptyTransactionsReply(language: ReplyLanguage, label: string | null) {
+  if (language === "HINDI") {
+    return label ? `${label} का कोई transaction नहीं मिला।` : "कोई transaction नहीं मिला।"
+  }
+
+  if (language === "HINGLISH") {
+    return label ? `${label} ka koi transaction nahi mila.` : "Koi transaction nahi mila."
+  }
+
+  return label ? `No ${label} transactions found.` : "No transactions found."
+}
+
+function transactionTitle(language: ReplyLanguage, label: string) {
+  if (language === "HINDI") {
+    return `${label} के transactions`
+  }
+
+  if (language === "HINGLISH") {
+    return `${label} ke transactions`
+  }
+
+  return `${label} transactions`
+}
+
+function transactionsTitle(language: ReplyLanguage) {
+  if (language === "HINDI") {
+    return "Transactions"
+  }
+
+  if (language === "HINGLISH") {
+    return "Transactions"
+  }
+
+  return "Transactions"
+}
+
+function showingTransactionsReply(language: ReplyLanguage, count: number) {
+  if (language === "HINDI") {
+    return `${count} transactions दिखाए।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${count} transactions dikha raha hoon.`
+  }
+
+  return `Showing ${count} transactions.`
+}
+
+function moreTransactionsReply(language: ReplyLanguage, shown: number, total: number) {
+  if (language === "HINDI") {
+    return `${total} में से ${shown} transactions दिखाए।\n\nऔर transactions उपलब्ध हैं।`
+  }
+
+  if (language === "HINGLISH") {
+    return `${total} mein se ${shown} transactions dikha raha hoon.\n\nAur transactions available hain.`
+  }
+
+  return `Showing ${shown} of ${total} transactions.\n\nMore transactions are available.`
+}
+
+function formatQueryDate(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "numeric",
+    month: "short",
+  }).formatToParts(date)
+  const day = parts.find((part) => part.type === "day")?.value
+  const month = parts.find((part) => part.type === "month")?.value
+  return `${day} ${month}`
+}
+
+function formatQueryInr(amount: string): string {
+  const [whole = "0", fraction = ""] = amount.split(".")
+  const grouped =
+    whole.length > 3
+      ? `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.slice(-3)}`
+      : whole
+  const trimmed = fraction.replace(/0+$/, "")
+  return `₹${grouped}${trimmed ? `.${trimmed}` : ""}`
 }
 
 async function createTransactionReply(
@@ -206,10 +606,12 @@ async function createTransactionFromDraft(
   userId: string,
   message: TelegramMessage,
 ) {
-  const merchant = draft.merchant?.trim() || null
-  const category = await categoryService.getCategoryBySlug(
-    inferCategorySlug(merchant),
-  )
+  const normalizedMerchant = normalizeMerchant(draft.merchant) ?? (draft.merchant?.trim() || null)
+  const ruled = await merchantRuleService.apply(userId, normalizedMerchant)
+  const merchant = ruled.merchant
+  const category = ruled.categoryId
+    ? await categoryService.getCategoryById(ruled.categoryId)
+    : await categoryService.getCategoryBySlug(inferCategorySlug(merchant))
 
   return transactionService.createTransaction({
     userId,

@@ -76,6 +76,10 @@ model User {
   budgets                Budget[]
   preference             UserPreference?
   recurringTransactions  RecurringTransaction[]
+  merchantRules          UserMerchantRule[]
+  pendingActions         PendingAction[]
+  goals                  Goal[]
+  goalContributions      GoalContribution[]
 
   @@map("users")
 }
@@ -105,6 +109,7 @@ model Category {
   transactions          Transaction[]
   budgets               Budget[]
   recurringTransactions RecurringTransaction[]
+  merchantRules         UserMerchantRule[]
 
   @@map("categories")
 }
@@ -190,6 +195,96 @@ model RecurringTransaction {
   @@index([categoryId])
 
   @@map("recurring_transactions")
+}
+
+model UserMerchantRule {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
+  merchantPattern   String
+  canonicalMerchant String
+  categoryId        String   @db.Uuid
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, merchantPattern])
+  @@index([userId])
+  @@index([userId, merchantPattern])
+  @@map("user_merchant_rules")
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model Goal {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String     @db.Uuid
+  name         String
+  targetAmount Decimal    @db.Decimal(18, 2)
+  currency     String     @default("INR")
+  targetDate   DateTime?
+  status       GoalStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, targetDate])
+  @@map("goals")
+}
+
+model GoalContribution {
+  id               String   @id @default(uuid()) @db.Uuid
+  goalId           String   @db.Uuid
+  userId           String   @db.Uuid
+  amount           Decimal  @db.Decimal(18, 2)
+  currency         String   @default("INR")
+  contributionDate DateTime @default(now())
+  note             String?
+  transactionId    String?  @db.Uuid
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, contributionDate])
+  @@index([userId, contributionDate])
+  @@index([transactionId])
+  @@map("goal_contributions")
+}
+
+enum PendingActionType {
+  TRANSACTION_DISAMBIGUATION
+  GOAL_DISAMBIGUATION
+  GOAL_CONTRIBUTION_DISAMBIGUATION
+  GOAL_CONTRIBUTION_DELETE_DISAMBIGUATION
+  GOAL_CREATE
+}
+
+model PendingAction {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @db.Uuid
+  source    String
+  chatId    String
+  type      PendingActionType
+  payload   Json
+  createdAt DateTime          @default(now())
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId, type])
+  @@index([userId, chatId])
+  @@map("pending_actions")
 }
 
 model ChatMessage {

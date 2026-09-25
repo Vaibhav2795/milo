@@ -115,6 +115,33 @@ describe("resolveIntent", () => {
     expect(parseNaturalLanguage).toHaveBeenCalledWith("spent 450 on Swiggy")
   })
 
+  it.each([
+    "Change my Zomato transaction to 1220",
+    "Change the Zomato transaction to ₹1220",
+    "Update my Zomato transaction to 1220",
+    "Make my Zomato transaction ₹1220",
+    "Change Zomato to 1220",
+  ])("routes %s without calling AI", async (text) => {
+    const parseNaturalLanguage = vi.fn()
+
+    await expect(resolveIntent(text, parseNaturalLanguage)).resolves.toMatchObject({
+      intent: "UPDATE_TRANSACTION",
+      target: { merchant: "Zomato" },
+      changes: { amount: "1220" },
+    })
+    expect(parseNaturalLanguage).not.toHaveBeenCalled()
+  })
+
+  it("routes a delete without calling AI", async () => {
+    const parseNaturalLanguage = vi.fn()
+
+    await expect(resolveIntent("Delete my Zomato transaction", parseNaturalLanguage)).resolves.toMatchObject({
+      intent: "DELETE_TRANSACTION",
+      target: { merchant: "Zomato" },
+    })
+    expect(parseNaturalLanguage).not.toHaveBeenCalled()
+  })
+
   it("sends an unknown slash token to the AI parser", async () => {
     const parseNaturalLanguage = naturalLanguageParser({ intent: "UNKNOWN" })
 

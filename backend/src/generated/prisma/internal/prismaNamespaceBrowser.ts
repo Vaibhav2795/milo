@@ -57,6 +57,10 @@ export const ModelName = {
   Transaction: 'Transaction',
   Budget: 'Budget',
   RecurringTransaction: 'RecurringTransaction',
+  UserMerchantRule: 'UserMerchantRule',
+  Goal: 'Goal',
+  GoalContribution: 'GoalContribution',
+  PendingAction: 'PendingAction',
   ChatMessage: 'ChatMessage',
   TelegramUpdate: 'TelegramUpdate'
 } as const
@@ -177,6 +181,64 @@ export const RecurringTransactionScalarFieldEnum = {
 export type RecurringTransactionScalarFieldEnum = (typeof RecurringTransactionScalarFieldEnum)[keyof typeof RecurringTransactionScalarFieldEnum]
 
 
+export const UserMerchantRuleScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  merchantPattern: 'merchantPattern',
+  canonicalMerchant: 'canonicalMerchant',
+  categoryId: 'categoryId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserMerchantRuleScalarFieldEnum = (typeof UserMerchantRuleScalarFieldEnum)[keyof typeof UserMerchantRuleScalarFieldEnum]
+
+
+export const GoalScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  targetAmount: 'targetAmount',
+  currency: 'currency',
+  targetDate: 'targetDate',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GoalScalarFieldEnum = (typeof GoalScalarFieldEnum)[keyof typeof GoalScalarFieldEnum]
+
+
+export const GoalContributionScalarFieldEnum = {
+  id: 'id',
+  goalId: 'goalId',
+  userId: 'userId',
+  amount: 'amount',
+  currency: 'currency',
+  contributionDate: 'contributionDate',
+  note: 'note',
+  transactionId: 'transactionId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GoalContributionScalarFieldEnum = (typeof GoalContributionScalarFieldEnum)[keyof typeof GoalContributionScalarFieldEnum]
+
+
+export const PendingActionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  source: 'source',
+  chatId: 'chatId',
+  type: 'type',
+  payload: 'payload',
+  createdAt: 'createdAt',
+  expiresAt: 'expiresAt'
+} as const
+
+export type PendingActionScalarFieldEnum = (typeof PendingActionScalarFieldEnum)[keyof typeof PendingActionScalarFieldEnum]
+
+
 export const ChatMessageScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -209,6 +271,13 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -223,4 +292,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

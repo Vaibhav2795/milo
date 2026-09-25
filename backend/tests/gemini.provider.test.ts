@@ -91,6 +91,46 @@ describe("GeminiProvider", () => {
     expect(body.systemInstruction.parts[0].text).toContain("Never invent")
   })
 
+  it("retries once when Gemini times out", async () => {
+    const fetchImpl = vi
+      .fn<ChatFetch>()
+      .mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        intent: "CREATE_TRANSACTION",
+                        type: "EXPENSE",
+                        amount: "500",
+                        merchant: "Blinkit",
+                        currency: "INR",
+                        transactionDate: null,
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      )
+
+    const { parser } = parserFor(fetchImpl)
+
+    await expect(parser.parse("spent 500 on Blinkit")).resolves.toMatchObject({
+      intent: "CREATE_TRANSACTION",
+      amount: "500",
+      merchant: "Blinkit",
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
   it("parses income", async () => {
     const { parser } = parserFor(
       geminiResponse(

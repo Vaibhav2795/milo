@@ -1,0 +1,1 @@
+ALTER TYPE "PendingActionType" ADD VALUE 'GOAL_CREATE';

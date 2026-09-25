@@ -1,5 +1,7 @@
 import { TransactionRepository } from "./transaction.repository.js"
+import { normalizeTransactionQuery } from "./transaction-query.validation.js"
 
+import type { TransactionQueryInput } from "./transaction-query.types.js"
 import type {
   CreateTransactionInput,
   GetTransactionsInput,
@@ -15,6 +17,23 @@ export class TransactionService {
 
   async getTransactions(input: GetTransactionsInput) {
     return this.transactionRepository.findMany(input)
+  }
+
+  async queryTransactions(input: TransactionQueryInput) {
+    const query = normalizeTransactionQuery(input)
+    const result = await this.transactionRepository.findManyByQuery(query)
+
+    return {
+      items: result.items,
+      total: result.total,
+      limit: query.limit,
+      offset: query.offset,
+      hasMore: query.offset + result.items.length < result.total,
+    }
+  }
+
+  async findTelegramByReference(userId: string, reference: string) {
+    return this.transactionRepository.findTelegramByReference(userId, reference)
   }
 
   async getTransactionById(userId: string, transactionId: string) {

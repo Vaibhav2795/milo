@@ -24,6 +24,17 @@ import { PreferencesService } from "./preferences/preferences.service.js"
 import { RecurringTransactionRepository } from "./recurring-transactions/recurring-transaction.repository.js"
 import { RecurringTransactionService } from "./recurring-transactions/recurring-transaction.service.js"
 
+import { MerchantRuleRepository } from "./merchant-rules/merchant-rule.repository.js"
+import { MerchantRuleService } from "./merchant-rules/merchant-rule.service.js"
+
+import { PendingActionRepository } from "./pending-actions/pending-action.repository.js"
+import { PendingActionService } from "./pending-actions/pending-action.service.js"
+
+import { GoalContributionRepository } from "./goals/goal-contribution.repository.js"
+import { GoalContributionService } from "./goals/goal-contribution.service.js"
+import { GoalRepository } from "./goals/goal.repository.js"
+import { GoalService } from "./goals/goal.service.js"
+
 import { TelegramUpdateRepository } from "./telegram/telegram.update.repository.js"
 import { ChatMessageRepository } from "./telegram/chat-message.repository.js"
 
@@ -76,3 +87,20 @@ export const recurringTransactionRepository = new RecurringTransactionRepository
 export const recurringTransactionService = new RecurringTransactionService(
   recurringTransactionRepository,
 )
+
+export const merchantRuleService = new MerchantRuleService(
+  new MerchantRuleRepository(prisma),
+)
+
+export const pendingActionService = new PendingActionService(
+  new PendingActionRepository(prisma),
+)
+
+const goalRepository = new GoalRepository(prisma)
+
+export const goalContributionService = new GoalContributionService(
+  new GoalContributionRepository(prisma),
+  goalRepository,
+)
+
+export const goalService = new GoalService(goalRepository, goalContributionService)

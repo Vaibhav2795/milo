@@ -8,6 +8,7 @@ import { telegramWebhookRoute } from "./routes/telegram-webhook.route.js"
 import { transactionsRoute } from "./routes/transactions.route.js"
 import { financialRoute } from "./routes/financial.route.js"
 import { budgetsRoute } from "./routes/budgets.route.js"
+import { goalsRoute } from "./routes/goals.route.js"
 import { dashboardRoute } from "./routes/dashboard.route.js"
 import { preferencesRoute } from "./routes/preferences.route.js"
 import { categoriesRoute } from "./routes/categories.route.js"
@@ -59,6 +60,7 @@ export function buildApp() {
   app.register(transactionsRoute)
   app.register(financialRoute)
   app.register(budgetsRoute)
+  app.register(goalsRoute)
   app.register(dashboardRoute)
   app.register(preferencesRoute)
   app.register(categoriesRoute)

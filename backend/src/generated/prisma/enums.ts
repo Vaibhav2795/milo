@@ -86,3 +86,23 @@ export const RecurringFrequency = {
 } as const
 
 export type RecurringFrequency = (typeof RecurringFrequency)[keyof typeof RecurringFrequency]
+
+
+export const GoalStatus = {
+  ACTIVE: 'ACTIVE',
+  COMPLETED: 'COMPLETED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type GoalStatus = (typeof GoalStatus)[keyof typeof GoalStatus]
+
+
+export const PendingActionType = {
+  TRANSACTION_DISAMBIGUATION: 'TRANSACTION_DISAMBIGUATION',
+  GOAL_DISAMBIGUATION: 'GOAL_DISAMBIGUATION',
+  GOAL_CONTRIBUTION_DISAMBIGUATION: 'GOAL_CONTRIBUTION_DISAMBIGUATION',
+  GOAL_CONTRIBUTION_DELETE_DISAMBIGUATION: 'GOAL_CONTRIBUTION_DELETE_DISAMBIGUATION',
+  GOAL_CREATE: 'GOAL_CREATE'
+} as const
+
+export type PendingActionType = (typeof PendingActionType)[keyof typeof PendingActionType]

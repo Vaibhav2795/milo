@@ -13,6 +13,8 @@ vi.mock("../src/modules/index.js", () => ({
   transactionService: {},
   financialService: {},
   budgetService: {},
+  goalService: {},
+  goalContributionService: {},
   userService: {},
   categoryService: {},
   telegramUpdateRepository: {},

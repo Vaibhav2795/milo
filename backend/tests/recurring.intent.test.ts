@@ -14,6 +14,7 @@ const {
   categoryService,
   transactionService,
   preferencesService,
+  merchantRuleService,
 } = vi.hoisted(() => ({
   recurringTransactionService: {
     createRecurringTransaction: vi.fn(),
@@ -31,6 +32,12 @@ const {
   preferencesService: {
     find: vi.fn(),
   },
+  merchantRuleService: {
+    apply: vi.fn(async (_userId: string, merchant: string | null) => ({
+      merchant,
+      categoryId: null,
+    })),
+  },
 }))
 
 vi.mock("../src/modules/index.js", () => ({
@@ -38,6 +45,7 @@ vi.mock("../src/modules/index.js", () => ({
   categoryService,
   transactionService,
   preferencesService,
+  merchantRuleService,
   budgetService: {},
   financialService: {},
 }))

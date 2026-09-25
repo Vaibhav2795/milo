@@ -5,6 +5,9 @@ const KNOWN_COMMANDS = new Set([
   "transfer",
   "summary",
   "transactions",
+  "insights",
+  "goals",
+  "goal",
 ])
 
 export function isKnownCommand(input: string): boolean {
@@ -44,6 +47,17 @@ export type ParsedCommand =
       type: "TRANSACTIONS"
     }
   | {
+      type: "INSIGHTS"
+    }
+  | {
+      type: "GOALS"
+    }
+  | {
+      type: "GOAL"
+      mode: "show" | "progress" | "contributions"
+      name: string | null
+    }
+  | {
       type: "UNKNOWN"
     }
 
@@ -66,6 +80,38 @@ export function parseCommand(input: string): ParsedCommand {
     return {
       type: "TRANSACTIONS",
     }
+  }
+
+  if (text === "/insights") {
+    return {
+      type: "INSIGHTS",
+    }
+  }
+
+  if (text === "/goals") {
+    return { type: "GOALS" }
+  }
+
+  const goalCommand = text.match(/^\/goal(?:@[a-z0-9_]+)?(?:\s+(.*))?$/i)
+
+  if (goalCommand) {
+    const rest = goalCommand[1]?.trim() ?? ""
+
+    if (!rest) {
+      return { type: "GOAL", mode: "show", name: null }
+    }
+
+    const progress = rest.match(/^progress(?:\s+(.*))?$/i)
+    if (progress) {
+      return { type: "GOAL", mode: "progress", name: progress[1]?.trim() || null }
+    }
+
+    const contributions = rest.match(/^contributions(?:\s+(.*))?$/i)
+    if (contributions) {
+      return { type: "GOAL", mode: "contributions", name: contributions[1]?.trim() || null }
+    }
+
+    return { type: "GOAL", mode: "show", name: rest }
   }
 
   const match = text.match(

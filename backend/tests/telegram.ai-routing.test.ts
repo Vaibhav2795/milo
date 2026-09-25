@@ -7,7 +7,7 @@ import { TelegramHandler } from "../src/modules/telegram/telegram.handler.js"
 import type { TelegramClient } from "../src/modules/telegram/telegram.client.js"
 import type { TelegramMessage } from "../src/modules/telegram/telegram.types.js"
 
-const { userService, transactionService, financialService, categoryService, preferencesService } =
+const { userService, transactionService, financialService, categoryService, preferencesService, merchantRuleService } =
   vi.hoisted(() => ({
   userService: {
     getOrCreateTelegramUser: vi.fn(),
@@ -26,6 +26,12 @@ const { userService, transactionService, financialService, categoryService, pref
   preferencesService: {
     find: vi.fn().mockResolvedValue(null),
   },
+  merchantRuleService: {
+    apply: vi.fn(async (_userId: string, merchant: string | null) => ({
+      merchant,
+      categoryId: null,
+    })),
+  },
 }))
 
 vi.mock("../src/modules/index.js", () => ({
@@ -34,6 +40,13 @@ vi.mock("../src/modules/index.js", () => ({
   financialService,
   categoryService,
   preferencesService,
+  merchantRuleService,
+  pendingActionService: {
+    getActive: vi.fn().mockResolvedValue(null),
+    getActiveGoal: vi.fn().mockResolvedValue(null),
+    save: vi.fn(),
+    clear: vi.fn(),
+  },
 }))
 
 function makeMessage(text: string): TelegramMessage {

@@ -97,10 +97,35 @@ describe("AI providers", () => {
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
     expect(body.model).toBe("llama3.2")
     expect(body.stream).toBe(false)
+    expect(body.format).toBe("json")
+    expect(body.options).toEqual({ temperature: 0 })
     expect(body.messages).toEqual([
       { role: "system", content: "Return JSON." },
       { role: "user", content: "spent 450 on Swiggy" },
     ])
+  })
+
+  it("retries Ollama once when the first request times out", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new DOMException("The operation was aborted due to timeout", "TimeoutError"),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            message: { content: "{\"intent\":\"GET_INSIGHTS\",\"language\":\"ENGLISH\"}" },
+          }),
+          { status: 200 },
+        ),
+      ) satisfies ChatFetch
+
+    const provider = new OllamaProvider("http://localhost:11434", "llama3.2", fetchImpl)
+
+    await expect(provider.complete(request)).resolves.toBe(
+      "{\"intent\":\"GET_INSIGHTS\",\"language\":\"ENGLISH\"}",
+    )
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 
   it("calls the DeepSeek chat completions API", async () => {

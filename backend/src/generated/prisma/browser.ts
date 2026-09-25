@@ -48,6 +48,26 @@ export type Budget = Prisma.BudgetModel
  */
 export type RecurringTransaction = Prisma.RecurringTransactionModel
 /**
+ * Model UserMerchantRule
+ * 
+ */
+export type UserMerchantRule = Prisma.UserMerchantRuleModel
+/**
+ * Model Goal
+ * 
+ */
+export type Goal = Prisma.GoalModel
+/**
+ * Model GoalContribution
+ * 
+ */
+export type GoalContribution = Prisma.GoalContributionModel
+/**
+ * Model PendingAction
+ * 
+ */
+export type PendingAction = Prisma.PendingActionModel
+/**
  * Model ChatMessage
  * 
  */

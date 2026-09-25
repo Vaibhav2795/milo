@@ -37,6 +37,8 @@ vi.mock("../src/modules/index.js", () => ({
   transactionService: {},
   financialService: {},
   budgetService: {},
+  goalService: {},
+  goalContributionService: {},
   dashboardService: {},
   insightsService: {},
   preferencesService: {},

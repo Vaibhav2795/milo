@@ -1,11 +1,25 @@
 import { Prisma } from "../../generated/prisma/client.js"
 import type { PrismaClient } from "../../generated/prisma/client.js"
 
+import type { NormalizedTransactionQuery } from "./transaction-query.types.js"
 import type {
   CreateTransactionInput,
   GetTransactionsInput,
   UpdateTransactionInput,
 } from "./transaction.types.js"
+
+function orderByFor(sortBy: NormalizedTransactionQuery["sortBy"]) {
+  switch (sortBy) {
+    case "DATE_ASC":
+      return [{ transactionDate: "asc" as const }, { createdAt: "asc" as const }]
+    case "AMOUNT_DESC":
+      return [{ amount: "desc" as const }, { transactionDate: "desc" as const }]
+    case "AMOUNT_ASC":
+      return [{ amount: "asc" as const }, { transactionDate: "asc" as const }]
+    case "DATE_DESC":
+      return [{ transactionDate: "desc" as const }, { createdAt: "desc" as const }]
+  }
+}
 
 export class TransactionRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -43,6 +57,22 @@ export class TransactionRepository {
       include: {
         category: true,
       },
+    })
+  }
+
+  async findTelegramByReference(userId: string, reference: string) {
+    return this.prisma.transaction.findMany({
+      where: {
+        userId,
+        source: "TELEGRAM",
+        rawInput: {
+          contains: reference,
+        },
+      },
+      include: {
+        category: true,
+      },
+      take: 20,
     })
   }
 
@@ -112,6 +142,80 @@ export class TransactionRepository {
 
     return {
       transactions,
+      total,
+    }
+  }
+
+  async findManyByQuery(input: NormalizedTransactionQuery) {
+    const where = {
+      userId: input.userId,
+
+      ...(input.merchant && {
+        merchant: {
+          equals: input.merchant,
+          mode: "insensitive" as const,
+        },
+      }),
+
+      ...(input.categoryId && {
+        categoryId: input.categoryId,
+      }),
+
+      ...(input.type && {
+        type: input.type,
+      }),
+
+      ...(input.dateFrom || input.dateTo
+        ? {
+            transactionDate: {
+              ...(input.dateFrom && {
+                gte: input.dateFrom,
+              }),
+
+              ...(input.dateTo && {
+                lte: input.dateTo,
+              }),
+            },
+          }
+        : {}),
+
+      ...(input.minAmount !== undefined || input.maxAmount !== undefined
+        ? {
+            amount: {
+              ...(input.minAmount !== undefined && {
+                gte: new Prisma.Decimal(input.minAmount),
+              }),
+
+              ...(input.maxAmount !== undefined && {
+                lte: new Prisma.Decimal(input.maxAmount),
+              }),
+            },
+          }
+        : {}),
+    }
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.transaction.findMany({
+        where,
+
+        include: {
+          category: true,
+        },
+
+        orderBy: orderByFor(input.sortBy),
+
+        skip: input.offset,
+
+        take: input.limit,
+      }),
+
+      this.prisma.transaction.count({
+        where,
+      }),
+    ])
+
+    return {
+      items,
       total,
     }
   }

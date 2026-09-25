@@ -4,6 +4,19 @@ import type { ChatFetch } from "../chat-completions.js"
 const GEMINI_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/models"
 
+const correctionObjectSchema = {
+  type: "object",
+  properties: {
+    amount: { type: "string", nullable: true },
+    merchant: { type: "string", nullable: true },
+    category: { type: "string", nullable: true },
+    type: { type: "string", enum: ["EXPENSE", "INCOME", "TRANSFER"], nullable: true },
+    description: { type: "string", nullable: true },
+    transactionDate: { type: "string", nullable: true },
+    latest: { type: "boolean", nullable: true },
+  },
+}
+
 const responseSchema = {
   anyOf: [
     {
@@ -189,6 +202,54 @@ const responseSchema = {
     {
       type: "object",
       properties: {
+        intent: { type: "string", enum: ["UPDATE_TRANSACTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        transactionId: { type: "string", nullable: true },
+        target: correctionObjectSchema,
+        changes: correctionObjectSchema,
+      },
+      required: ["intent", "language", "transactionId", "target", "changes"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["DELETE_TRANSACTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        transactionId: { type: "string", nullable: true },
+        target: correctionObjectSchema,
+      },
+      required: ["intent", "language", "transactionId", "target"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["CREATE_MERCHANT_RULE"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        merchant: { type: "string" },
+        category: { type: "string" },
+      },
+      required: ["intent", "language", "merchant", "category"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["DELETE_MERCHANT_RULE"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        merchant: { type: "string" },
+      },
+      required: ["intent", "language", "merchant"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_MERCHANT_RULES"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+      },
+      required: ["intent", "language"],
+    },
+    {
+      type: "object",
+      properties: {
         intent: { type: "string", enum: ["GET_SUMMARY"] },
         language: {
           type: "string",
@@ -201,6 +262,114 @@ const responseSchema = {
       type: "object",
       properties: {
         intent: { type: "string", enum: ["GET_TRANSACTIONS"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        merchant: { type: "string", nullable: true },
+        category: { type: "string", nullable: true },
+        type: {
+          type: "string",
+          enum: ["EXPENSE", "INCOME", "TRANSFER"],
+          nullable: true,
+        },
+        dateFrom: { type: "string", nullable: true },
+        dateTo: { type: "string", nullable: true },
+        minAmount: { type: "string", nullable: true },
+        maxAmount: { type: "string", nullable: true },
+        sortBy: {
+          type: "string",
+          enum: ["DATE_DESC", "DATE_ASC", "AMOUNT_DESC", "AMOUNT_ASC"],
+          nullable: true,
+        },
+        limit: { type: "integer", nullable: true },
+      },
+      required: ["intent"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_INSIGHTS"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+      },
+      required: ["intent", "language"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["CREATE_GOAL"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        goal: {
+          type: "object",
+          properties: {
+            name: { type: "string", nullable: true },
+            targetAmount: { type: "string", nullable: true },
+            currency: { type: "string", nullable: true },
+            targetDate: { type: "string", nullable: true },
+          },
+          required: ["name", "targetAmount"],
+        },
+      },
+      required: ["intent", "goal"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_GOALS"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        scope: { type: "string", enum: ["ACTIVE", "ARCHIVED", "ALL"], nullable: true },
+      },
+      required: ["intent"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["GET_GOAL", "GET_GOAL_PROGRESS", "GET_GOAL_CONTRIBUTIONS", "DELETE_GOAL"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        goalId: { type: "string", nullable: true },
+        goalName: { type: "string", nullable: true },
+      },
+      required: ["intent"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["UPDATE_GOAL"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        goalId: { type: "string", nullable: true },
+        goalName: { type: "string", nullable: true },
+        changes: {
+          type: "object",
+          properties: {
+            name: { type: "string", nullable: true },
+            targetAmount: { type: "string", nullable: true },
+            currency: { type: "string", nullable: true },
+            targetDate: { type: "string", nullable: true },
+            status: { type: "string", enum: ["ACTIVE", "COMPLETED", "ARCHIVED"], nullable: true },
+          },
+        },
+      },
+      required: ["intent", "changes"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["CREATE_GOAL_CONTRIBUTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        goalId: { type: "string", nullable: true },
+        goalName: { type: "string", nullable: true },
+        amount: { type: "string", nullable: true },
+        note: { type: "string", nullable: true },
+      },
+      required: ["intent", "amount"],
+    },
+    {
+      type: "object",
+      properties: {
+        intent: { type: "string", enum: ["DELETE_GOAL_CONTRIBUTION"] },
+        language: { type: "string", enum: ["ENGLISH", "HINDI", "HINGLISH"] },
+        goalId: { type: "string", nullable: true },
+        goalName: { type: "string", nullable: true },
+        contributionId: { type: "string", nullable: true },
+        amount: { type: "string", nullable: true },
+        latest: { type: "boolean", nullable: true },
       },
       required: ["intent"],
     },
@@ -238,6 +407,18 @@ export class GeminiProvider implements AIProvider {
   ) {}
 
   async complete(request: AICompletionRequest): Promise<string> {
+    try {
+      return await this.request(request)
+    } catch (error) {
+      if (!isTimeout(error)) {
+        throw error
+      }
+
+      return this.request(request)
+    }
+  }
+
+  private async request(request: AICompletionRequest): Promise<string> {
     const fetchImpl = this.fetchImpl ?? fetch
 
     const url = `${GEMINI_ENDPOINT}/${encodeURIComponent(
@@ -266,7 +447,7 @@ export class GeminiProvider implements AIProvider {
           responseSchema,
         },
       }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(35_000),
     })
 
     const raw = await response.text()
@@ -296,6 +477,13 @@ export class GeminiProvider implements AIProvider {
 
     return text
   }
+}
+
+function isTimeout(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  const name = error instanceof Error ? error.name : ""
+
+  return name === "TimeoutError" || name === "AbortError" || message.includes("aborted due to timeout")
 }
 
 function readGeminiError(raw: string, apiKey: string): string {

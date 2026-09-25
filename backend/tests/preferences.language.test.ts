@@ -7,7 +7,7 @@ import type { PreferenceLanguage } from "../src/modules/preferences/preferences.
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
 const foodId = "a85c5226-9ac2-4790-b3b4-99d206c7385e"
 
-const { preferencesService, budgetService, categoryService, financialService, transactionService } =
+const { preferencesService, budgetService, categoryService, financialService, transactionService, merchantRuleService } =
   vi.hoisted(() => ({
     preferencesService: {
       find: vi.fn(),
@@ -26,6 +26,12 @@ const { preferencesService, budgetService, categoryService, financialService, tr
     transactionService: {
       createTransaction: vi.fn(),
     },
+    merchantRuleService: {
+      apply: vi.fn(async (_userId: string, merchant: string | null) => ({
+        merchant,
+        categoryId: null,
+      })),
+    },
   }))
 
 vi.mock("../src/modules/index.js", () => ({
@@ -34,6 +40,7 @@ vi.mock("../src/modules/index.js", () => ({
   categoryService,
   financialService,
   transactionService,
+  merchantRuleService,
 }))
 
 const message: TelegramMessage = {

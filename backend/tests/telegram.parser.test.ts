@@ -39,6 +39,18 @@ describe("parseCommand", () => {
     expect(parseCommand("/transactions")).toEqual({ type: "TRANSACTIONS" })
   })
 
+  it("parses /insights", () => {
+    expect(parseCommand("/insights")).toEqual({ type: "INSIGHTS" })
+  })
+
+  it("parses goal commands without calling the model", () => {
+    expect(parseCommand("/goals")).toEqual({ type: "GOALS" })
+    expect(parseCommand("/goal Bike")).toEqual({ type: "GOAL", mode: "show", name: "Bike" })
+    expect(parseCommand("/goal progress Bike")).toEqual({ type: "GOAL", mode: "progress", name: "Bike" })
+    expect(parseCommand("/goal contributions Bike")).toEqual({ type: "GOAL", mode: "contributions", name: "Bike" })
+    expect(parseCommand("/goal")).toEqual({ type: "GOAL", mode: "show", name: null })
+  })
+
   it("returns UNKNOWN for an invalid command", () => {
     expect(parseCommand("/hello")).toEqual({ type: "UNKNOWN" })
   })
