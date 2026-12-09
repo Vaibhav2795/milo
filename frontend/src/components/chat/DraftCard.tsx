@@ -31,6 +31,7 @@ import { isCompactViewport, motionAllowed } from "../../lib/spring"
 import { useToast } from "../Toast"
 import { CategoryPicker, needsCategory } from "./CategoryPicker"
 import { NewCategory } from "./NewCategory"
+import { RecurringSheet } from "./RecurringSheet"
 import { TransactionLine } from "./TransactionLine"
 import { SwipeRow, type SwipeAction } from "./SwipeRow"
 
@@ -628,6 +629,12 @@ const SetBody: FC<{ draft: Draft; categories: Category[]; fresh: boolean } & Act
   const spec = setup(draft)
   const incomplete = spec?.fields.some((field) => field.required && !field.initial) ?? false
   const [editing, setEditing] = useState(() => draft.status === "PROPOSED" && incomplete && opensByItself(fresh))
+  // A saved repeating payment opens to edit, like one in a list. Undefined until
+  // edited here; null once deleted from the sheet.
+  const savedRecurring =
+    draft.kind === "CREATE_RECURRING" && draft.status === "CONFIRMED" ? (draft.result as RecurringSummary | undefined) : undefined
+  const [recurringNow, setRecurringNow] = useState<RecurringSummary | null | undefined>(undefined)
+  const [sheetOpen, setSheetOpen] = useState(false)
   if (!spec) return null
   // A due payment is a question: did you pay it?
   const due = draft.kind === "RECURRING_DUE"
@@ -648,6 +655,40 @@ const SetBody: FC<{ draft: Draft; categories: Category[]; fresh: boolean } & Act
           saveLabel={yesLabel}
         />
       </EditSurface>
+    )
+  }
+
+  if (savedRecurring) {
+    if (recurringNow === null) {
+      return <ItemLine {...spec.line} struck status={<StatusWord status="UNDONE" word={w.deleted} />} />
+    }
+    const item = recurringNow ?? savedRecurring
+    const line = recurringNow ? { ...spec.line, ...recurringLine(recurringNow) } : spec.line
+    const { status } = settled(draft, busy, undo, w)
+    return (
+      <>
+        <ItemLine
+          {...line}
+          status={status}
+          trailing={
+            <span className="flex items-center gap-1">
+              <EditButton onClick={() => setSheetOpen(true)} disabled={busy !== null} />
+              {draft.undoable && !recurringNow && <UndoButton onClick={undo} busy={busy === "undo"} disabled={busy !== null} />}
+            </span>
+          }
+        />
+        {sheetOpen && (
+          <RecurringSheet
+            item={item}
+            onClose={() => setSheetOpen(false)}
+            onChanged={(next) => setRecurringNow(next)}
+            onDeleted={() => {
+              setRecurringNow(null)
+              setSheetOpen(false)
+            }}
+          />
+        )}
+      </>
     )
   }
 
@@ -1243,6 +1284,32 @@ const Buttons: FC<{ children: ReactNode }> = ({ children }) => (
 )
 
 /** Undo as an icon: a curved arrow back. The word stays its name for screen readers and the tooltip. */
+/** Opens what a saved card made, to change it: the same sheet as in a list. */
+const EditButton: FC<{ onClick: () => void; disabled?: boolean }> = ({ onClick, disabled }) => {
+  const w = useWords()
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={w.edit}
+      title={w.edit}
+      className="undo-button shrink-0 rounded-full flex items-center justify-center disabled:opacity-60"
+    >
+      <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M12.5 4.5l3 3L8 15H5v-3l7.5-7.5zM11 6l3 3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  )
+}
+
 const UndoButton: FC<{ onClick: () => void; busy: boolean; disabled?: boolean }> = ({ onClick, busy, disabled }) => {
   const w = useWords()
   const label = busy ? w.undoing : w.undo

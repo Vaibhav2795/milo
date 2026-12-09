@@ -129,6 +129,8 @@ export type Draft = {
   category?: { name: string; id?: string; glyph?: string; tone?: string }
   /** What a budget or rule was before this change, or null when it is new. */
   previous?: { amount?: string; category?: string } | null
+  /** What was made once saved (a repeating payment's summary, a goal's, …); its shape depends on the kind. */
+  result?: unknown
 }
 
 export type ChatPart =
