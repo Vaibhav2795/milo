@@ -270,6 +270,12 @@ describe("quickParse", () => {
     ["sent 10k to mom", { type: "TRANSFER", amount: "10000", merchant: "Mom" }],
     ["swiggy pe 500", { type: "EXPENSE", amount: "500", merchant: "Swiggy" }],
     ["zomato mein 300 kharch kiye", { type: "EXPENSE", amount: "300", merchant: "Zomato" }],
+    ["add salary as 152000", { type: "INCOME", amount: "152000", merchant: "Salary" }],
+    ["add salary 1.52 lakh", { type: "INCOME", amount: "152000", merchant: "Salary" }],
+    ["Add my bonus of 20k", { type: "INCOME", amount: "20000", merchant: "Bonus" }],
+    ["add 152000 as salary", { type: "INCOME", amount: "152000", merchant: "Salary" }],
+    ["log rent 18000", { type: "EXPENSE", amount: "18000", merchant: "Rent" }],
+    ["add 450 swiggy", { type: "EXPENSE", amount: "450", merchant: "Swiggy" }],
   ])("reads %s", (text, expected) => {
     expect(quickParse(text)).toMatchObject(expected)
   })
@@ -290,6 +296,10 @@ describe("quickParse", () => {
     "swiggy 500 kal",
     "delete swiggy 450",
     "I had a great day",
+    "add 20k to my bike goal",
+    "add goal bike 80000",
+    "salary as 152000",
+    "put 5000 in savings",
   ])("leaves %s to the AI", (text) => {
     expect(quickParse(text)).toBeNull()
   })

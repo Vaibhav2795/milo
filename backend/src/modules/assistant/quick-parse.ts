@@ -18,10 +18,26 @@ export type QuickTransaction = {
 
 const AMOUNT = String.raw`(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d{1,2})?\s*(?:k|lakhs?|lacs?)?)\b`
 const NAME = String.raw`([a-z][a-z0-9&'.\-]*(?:\s+[a-z0-9&'.\-]+){0,3})`
+// As few words as fit, so "add salary as 152000" leaves "as" to the connector.
+const SHORT_NAME = String.raw`([a-z][a-z0-9&'.\-]*(?:\s+[a-z0-9&'.\-]+){0,3}?)`
 
 type Pattern = { re: RegExp; type: TransactionKind; amount: number; name: number }
 
 const PATTERNS: Pattern[] = [
+  // add salary as 152000 · log rent 18000 · record bonus of 20k
+  {
+    re: new RegExp(String.raw`^(?:add|log|record|note)\s+(?:my\s+|a\s+)?${SHORT_NAME}\s+(?:(?:as|of|for|=|:)\s*)?${AMOUNT}$`, "i"),
+    type: "EXPENSE",
+    amount: 2,
+    name: 1,
+  },
+  // add 450 swiggy · add 152000 as salary · log 200 for chai
+  {
+    re: new RegExp(String.raw`^(?:add|log|record|note)\s+${AMOUNT}\s+(?:as\s+|for\s+|on\s+|from\s+)?${NAME}$`, "i"),
+    type: "EXPENSE",
+    amount: 1,
+    name: 2,
+  },
   // spent 450 on swiggy · paid 1200 for petrol
   {
     re: new RegExp(String.raw`^(?:spent|spend|paid|pay)\s+${AMOUNT}\s+(?:on|for|at|to)\s+${NAME}$`, "i"),
@@ -82,6 +98,10 @@ const NOT_A_MERCHANT =
 
 const INCOME_NAMES = /^(?:salary|bonus|refund|cashback|interest|dividend|stipend)$/i
 
+// "add salary as 152000" must not file a merchant called "Add Salary As".
+const LEADING_VERB = /^(?:add|log|record|note|put|make|set)\b/i
+const TRAILING_LINK = /\b(?:as|of|for|from|to|is|on|at|=)$/i
+
 export function quickParse(input: string): QuickTransaction | null {
   let text = input.trim().replace(/\s+/g, " ").replace(/[.!]+$/, "")
 
@@ -108,7 +128,7 @@ export function quickParse(input: string): QuickTransaction | null {
 
     const name = rawName.trim()
 
-    if (NOT_A_MERCHANT.test(name) || /^\d/.test(name)) {
+    if (NOT_A_MERCHANT.test(name) || /^\d/.test(name) || LEADING_VERB.test(name) || TRAILING_LINK.test(name)) {
       return null
     }
 
