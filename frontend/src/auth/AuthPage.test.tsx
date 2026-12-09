@@ -45,7 +45,8 @@ describe("Auth page", () => {
     expect(screen.getByLabelText("Confirm password")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy()
     await userEvent.click(screen.getByRole("button", { name: "Log in" }))
-    expect(screen.queryByLabelText("Confirm password")).toBeNull()
+    // It slides closed, then leaves the page.
+    await waitFor(() => expect(screen.queryByLabelText("Confirm password")).toBeNull())
   })
 
   it("rejects an invalid email and mismatched passwords without calling auth", async () => {
