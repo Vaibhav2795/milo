@@ -208,7 +208,7 @@ export function HomePage({ initialAuth = null }: { initialAuth?: Mode | null }) 
             </Question>
             <Question q="Can I use it on Telegram?">
               Yes. Once you’re signed in, connect Telegram from Settings and chat with Milo there.
-              It’s the same conversation and the same data.
+              It’s the same Milo with the same data: what you add there shows up here.
             </Question>
             <Question q="What if Milo gets something wrong?">
               Every entry can be edited or deleted. Change the amount, the category or the date in
