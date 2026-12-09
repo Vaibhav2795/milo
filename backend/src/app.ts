@@ -4,6 +4,8 @@ import cors from "@fastify/cors"
 import helmet from "@fastify/helmet"
 import rateLimit from "@fastify/rate-limit"
 
+import { env } from "../config/env.js"
+
 import { authRoute } from "./routes/auth.route.js"
 import { accountChannelsRoute } from "./routes/account-channels.route.js"
 import { healthRoute } from "./routes/health.route.js"
@@ -77,8 +79,11 @@ export function buildApp() {
   app.register(cookie)
   app.register(helmet)
 
+  // The web app calls with its session cookie, so the browser needs
+  // credentials allowed, and only from the web app's own address.
   app.register(cors, {
-    origin: true,
+    origin: env.NODE_ENV === "production" ? new URL(env.MILO_WEB_URL).origin : true,
+    credentials: true,
   })
 
   app.register(rateLimit, {

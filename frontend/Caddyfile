@@ -1,0 +1,47 @@
+# Serves the built web app on Railway, and passes /api to the backend over
+# Railway's private network. The browser sees one address, so the session
+# cookie is first-party and needs no CORS.
+#
+# Set API_UPSTREAM on this service to the backend's private address and port,
+# for example http://milo.railway.internal:8080
+# Locally, `npm run dev` proxies /api through Vite instead (vite.config.ts).
+#
+# Railpack renders this file as a Go template: keep double braces out of it.
+{
+	admin off
+	persist_config off
+	auto_https off
+	log {
+		format json
+	}
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	handle /health {
+		respond 200
+	}
+
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:http://milo.railway.internal:8080}
+	}
+
+	handle {
+		header {
+			X-Content-Type-Options nosniff
+			-Server
+		}
+		root * /app/dist
+		encode gzip zstd
+		try_files {path} {path}.html {path}/index.html /index.html
+		file_server {
+			hide .git .env*
+		}
+	}
+}

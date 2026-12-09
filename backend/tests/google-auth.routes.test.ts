@@ -84,6 +84,17 @@ describe("Google auth routes", () => {
     expect(response.json()).toEqual({ google: true })
   })
 
+  it("lets the web app read API answers with its session cookie", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/auth/providers",
+      headers: { origin: "http://localhost:3000" },
+    })
+
+    expect(response.headers["access-control-allow-origin"]).toBe("http://localhost:3000")
+    expect(response.headers["access-control-allow-credentials"]).toBe("true")
+  })
+
   it("redirects to Google without a Milo session", async () => {
     const response = await app.inject({
       method: "GET",
