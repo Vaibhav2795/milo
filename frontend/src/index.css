@@ -2196,11 +2196,29 @@ button.detail-row:hover {
   .auth-page {
     grid-template-columns: minmax(0, 30rem) 25rem;
     grid-template-areas: "intro panel" "showcase panel";
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto;
     column-gap: clamp(3rem, 7vw, 6.5rem);
     row-gap: 2.5rem;
     align-content: center;
+    align-items: start;
     padding: 4rem 2.5rem;
+  }
+}
+
+/* Big screens: a little larger, still one centred block. */
+@media (min-width: 1440px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 34rem) 26rem;
+    column-gap: 8rem;
+  }
+
+  .auth-page .auth-intro,
+  .auth-page .auth-showcase {
+    max-width: 34rem;
+  }
+
+  .auth-page .auth-panel {
+    max-width: 26rem;
   }
 }
 
@@ -2301,6 +2319,10 @@ button.detail-row:hover {
 
 .auth-segmented button[aria-pressed="true"] {
   color: var(--color-foreground);
+}
+
+.auth-segmented button:focus-visible {
+  outline-offset: -2px;
 }
 
 /* The thumb moves; the pressed label shouldn't also shrink. */
@@ -2596,8 +2618,8 @@ button.detail-row:hover {
 .auth-chat {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
+  gap: 1.5rem;
+  padding: 1.5rem;
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--color-surface) 60%, transparent);
   border: 1px solid var(--color-border);
@@ -2608,7 +2630,7 @@ button.detail-row:hover {
 .auth-exchange {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 /* Every line holds its space from the start, so the card never grows. */
