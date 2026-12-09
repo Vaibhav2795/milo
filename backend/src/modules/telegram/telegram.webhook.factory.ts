@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify"
 
 import { telegramUpdateSchema } from "./telegram.types.js"
-import type { TelegramMessage } from "./telegram.types.js"
+import type { TelegramCallbackQuery, TelegramMessage } from "./telegram.types.js"
 
 export type TelegramWebhookDeps = {
   webhookSecret: string
@@ -15,6 +15,7 @@ export type TelegramWebhookDeps = {
   }
   telegramHandler: {
     handleMessage: (message: TelegramMessage) => Promise<void>
+    handleCallback?: (query: TelegramCallbackQuery) => Promise<void>
   }
 }
 
@@ -94,6 +95,8 @@ export function createTelegramWebhook(deps: TelegramWebhookDeps) {
     try {
       if (update.message) {
         await deps.telegramHandler.handleMessage(update.message)
+      } else if (update.callback_query) {
+        await deps.telegramHandler.handleCallback?.(update.callback_query)
       }
 
       await deps.telegramUpdateRepository.markProcessed(telegramUpdate.id)

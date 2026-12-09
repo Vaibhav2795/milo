@@ -21,11 +21,12 @@ describe("Telegram /link handling", () => {
   it("links from the webhook identity and never calls the language model", async () => {
     telegramLinkService.replyForChallenge.mockResolvedValue("Telegram connected to your Milo account.")
     const sendMessage = vi.fn()
-    const aiParser = { parse: vi.fn(), enabled: true }
+    const respond = vi.fn()
+    const loadAssistant = vi.fn(async () => ({ respond, drafts: {} }))
     const handler = new TelegramHandler(
       { sendMessage } as never,
       { createUserMessage: vi.fn(), createAssistantMessage: vi.fn() } as never,
-      aiParser as never,
+      loadAssistant as never,
     )
 
     await handler.handleMessage({
@@ -43,17 +44,18 @@ describe("Telegram /link handling", () => {
       lastName: undefined,
     })
     expect(sendMessage).toHaveBeenCalledWith(55, "Telegram connected to your Milo account.")
-    expect(aiParser.parse).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
     expect(userService.resolveTelegramUser).not.toHaveBeenCalled()
   })
 
   it("rejects /link without a token before any account lookup", async () => {
     const sendMessage = vi.fn()
-    const aiParser = { parse: vi.fn(), enabled: true }
+    const respond = vi.fn()
+    const loadAssistant = vi.fn(async () => ({ respond, drafts: {} }))
     const handler = new TelegramHandler(
       { sendMessage } as never,
       { createUserMessage: vi.fn() } as never,
-      aiParser as never,
+      loadAssistant as never,
     )
 
     await handler.handleMessage({
@@ -66,6 +68,6 @@ describe("Telegram /link handling", () => {
 
     expect(sendMessage).toHaveBeenCalledWith(55, "That linking code is invalid.")
     expect(telegramLinkService.replyForChallenge).not.toHaveBeenCalled()
-    expect(aiParser.parse).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
   })
 })

@@ -37,15 +37,16 @@ function message(text: string) {
 }
 
 describe("unconnected Telegram users", () => {
-  it("asks an unknown sender to connect Milo and does not create data or call AI", async () => {
+  it("asks an unknown sender to connect Milo and does not create data or reach the assistant", async () => {
     userService.resolveTelegramUser.mockResolvedValue(null)
     const sendMessage = vi.fn()
     const createUserMessage = vi.fn()
-    const aiParser = { parse: vi.fn(), enabled: true }
+    const respond = vi.fn()
+    const loadAssistant = vi.fn(async () => ({ respond, drafts: {} }))
     const handler = new TelegramHandler(
       { sendMessage } as never,
       { createUserMessage, createAssistantMessage: vi.fn() } as never,
-      aiParser as never,
+      loadAssistant as never,
     )
 
     await handler.handleMessage(message("spent 500 on Swiggy") as never)
@@ -60,24 +61,25 @@ describe("unconnected Telegram users", () => {
     expect(createUserMessage).not.toHaveBeenCalled()
     expect(transactionService.createTransaction).not.toHaveBeenCalled()
     expect(goalService.createGoal).not.toHaveBeenCalled()
-    expect(aiParser.parse).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
   })
 
   it("does not create a goal for an unconnected goal request", async () => {
     userService.resolveTelegramUser.mockResolvedValue(null)
     const sendMessage = vi.fn()
-    const aiParser = { parse: vi.fn(), enabled: true }
+    const respond = vi.fn()
+    const loadAssistant = vi.fn(async () => ({ respond, drafts: {} }))
     const handler = new TelegramHandler(
       { sendMessage } as never,
       { createUserMessage: vi.fn() } as never,
-      aiParser as never,
+      loadAssistant as never,
     )
 
     await handler.handleMessage(message("set my goal to buy a car") as never)
 
     expect(sendMessage).toHaveBeenCalledWith(55, connectionMessage)
     expect(goalService.createGoal).not.toHaveBeenCalled()
-    expect(aiParser.parse).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
   })
 })
 

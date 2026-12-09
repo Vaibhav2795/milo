@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { AIParser } from "../src/modules/ai/ai.parser.js"
 import { ChatMessageRepository } from "../src/modules/telegram/chat-message.repository.js"
 import { TelegramHandler } from "../src/modules/telegram/telegram.handler.js"
 import type { TelegramClient } from "../src/modules/telegram/telegram.client.js"
@@ -115,51 +114,45 @@ describe("ChatMessage idempotency", () => {
       sendMessage: vi.fn(),
     }
 
+    const respond = vi.fn()
     const handler = new TelegramHandler(
       telegramClient as unknown as TelegramClient,
       chatMessageRepository as never,
-      new AIParser(null),
+      async () => ({ respond, drafts: {} }) as never,
     )
 
     await handler.handleMessage(makeMessage())
 
-    expect(transactionService.createTransaction).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
     expect(chatMessageRepository.createAssistantMessage).not.toHaveBeenCalled()
     expect(telegramClient.sendMessage).not.toHaveBeenCalled()
   })
 
-  it("processes a new user message normally", async () => {
-    userService.resolveTelegramUser.mockResolvedValue({
-      id: "user-1",
-    })
-
-    transactionService.createTransaction.mockResolvedValue({
-      amount: { toString: () => "450" },
-      category: { name: "Food" },
-    })
+  it("answers a new message through the shared assistant, and stores the reply with its cards", async () => {
+    userService.resolveTelegramUser.mockResolvedValue({ id: "user-1" })
 
     const chatMessageRepository = {
-      createUserMessage: vi.fn().mockResolvedValue({
-        created: true,
-        message: { id: "msg-1" },
-      }),
+      createUserMessage: vi.fn().mockResolvedValue({ created: true, message: { id: "msg-1" } }),
       createAssistantMessage: vi.fn().mockResolvedValue({}),
     }
-
-    const telegramClient = {
-      sendMessage: vi.fn().mockResolvedValue({}),
-    }
+    const telegramClient = { sendMessage: vi.fn().mockResolvedValue({}) }
+    const respond = vi.fn().mockResolvedValue({ language: "ENGLISH", content: "₹450 added to Swiggy", parts: [], route: "command" })
 
     const handler = new TelegramHandler(
       telegramClient as unknown as TelegramClient,
       chatMessageRepository as never,
-      new AIParser(null),
+      async () => ({ respond, drafts: { views: vi.fn() } }) as never,
     )
 
     await handler.handleMessage(makeMessage())
 
-    expect(transactionService.createTransaction).toHaveBeenCalled()
-    expect(chatMessageRepository.createAssistantMessage).toHaveBeenCalled()
-    expect(telegramClient.sendMessage).toHaveBeenCalled()
+    expect(respond).toHaveBeenCalledWith("user-1", expect.objectContaining({ channel: "TELEGRAM", text: "/expense 450 Swiggy" }))
+    expect(chatMessageRepository.createAssistantMessage).toHaveBeenCalledWith({
+      userId: "user-1",
+      content: "₹450 added to Swiggy",
+      language: "ENGLISH",
+      parts: [],
+    })
+    expect(telegramClient.sendMessage).toHaveBeenCalledWith(123, "₹450 added to Swiggy")
   })
 })

@@ -7,12 +7,12 @@ import type { Period } from "./slash.js"
  */
 
 /** Every line has English, Hindi and Hinglish; the other languages are filled in as they're translated. */
-type Lines = Record<"ENGLISH" | "HINDI" | "HINGLISH", string> & Partial<Record<ReplyLanguage, string>>
+export type Lines = Record<"ENGLISH" | "HINDI" | "HINGLISH", string> & Partial<Record<ReplyLanguage, string>>
 
 /** A line not translated yet: Marathi readers get Hindi (same script), everyone else English. */
 const FALLBACK: Partial<Record<ReplyLanguage, ReplyLanguage>> = { MARATHI: "HINDI" }
 
-const pick = (language: ReplyLanguage, lines: Lines): string =>
+export const pick = (language: ReplyLanguage, lines: Lines): string =>
   lines[language] ?? lines[FALLBACK[language] ?? "ENGLISH"] ?? lines.ENGLISH
 
 export function formatInr(value: { toString(): string } | string | number): string {

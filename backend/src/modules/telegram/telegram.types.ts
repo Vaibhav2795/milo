@@ -29,10 +29,25 @@ const telegramMessageSchema = z.object({
   text: z.string().optional(),
 })
 
+/** A tap on a button under one of Milo's messages. */
+const telegramCallbackQuerySchema = z.object({
+  id: z.string(),
+  from: telegramUserSchema,
+  message: z
+    .object({
+      message_id: z.number().int(),
+      chat: telegramChatSchema,
+    })
+    .optional(),
+  data: z.string().optional(),
+})
+
 export const telegramUpdateSchema = z.object({
   update_id: z.number().int(),
 
   message: telegramMessageSchema.optional(),
+
+  callback_query: telegramCallbackQuerySchema.optional(),
 })
 
 export type TelegramUpdate = z.infer<typeof telegramUpdateSchema>
@@ -42,3 +57,5 @@ export type TelegramMessage = z.infer<typeof telegramMessageSchema>
 export type TelegramUser = z.infer<typeof telegramUserSchema>
 
 export type TelegramChat = z.infer<typeof telegramChatSchema>
+
+export type TelegramCallbackQuery = z.infer<typeof telegramCallbackQuerySchema>

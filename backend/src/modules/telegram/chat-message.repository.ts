@@ -62,13 +62,16 @@ export class ChatMessageRepository {
     }
   }
 
-  async createAssistantMessage(params: { userId: string; content: string }) {
+  /** Milo's reply, with its cards (draft ids, lists) and language, like the web chat stores it. */
+  async createAssistantMessage(params: { userId: string; content: string; language?: string; parts?: unknown[] }) {
     return this.prisma.chatMessage.create({
       data: {
         userId: params.userId,
         role: "ASSISTANT",
         content: params.content,
         source: "TELEGRAM",
+        ...(params.language && { language: params.language }),
+        ...(params.parts && params.parts.length > 0 && { parts: params.parts as never }),
       },
     })
   }
