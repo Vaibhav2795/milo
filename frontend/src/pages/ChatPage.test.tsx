@@ -27,6 +27,26 @@ const announce = vi.fn()
 const createCategory = vi.fn()
 const listCategories = vi.fn()
 
+// Milo's dropdown, as a plain <select>: Base UI's popup needs real pointer and
+// focus handling that jsdom lacks. These tests are about what the cards send.
+vi.mock("../components/Select", () => ({
+  Select: ({ id, value, onChange, options, groups }: {
+    id?: string
+    value: string
+    onChange: (value: string) => void
+    options?: { value: string; label: string }[]
+    groups?: { options: { value: string; label: string }[] }[]
+  }) => (
+    <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+      {(groups ?? [{ options: options ?? [] }]).flatMap((group) => group.options).map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
+}))
+
 vi.mock("../lib/announce", async (original) => ({
   ...(await original<typeof import("../lib/announce")>()),
   announce: (text: string) => announce(text),

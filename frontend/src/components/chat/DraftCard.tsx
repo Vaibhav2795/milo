@@ -31,6 +31,7 @@ import { isCompactViewport, motionAllowed } from "../../lib/spring"
 import { useToast } from "../Toast"
 import { CategoryPicker, needsCategory } from "./CategoryPicker"
 import { NewCategory } from "./NewCategory"
+import { Select } from "../Select"
 import { RecurringSheet } from "./RecurringSheet"
 import { TransactionLine } from "./TransactionLine"
 import { SwipeRow, type SwipeAction } from "./SwipeRow"
@@ -790,18 +791,12 @@ const FieldsEditor: FC<{
                 automatic={!field.required}
               />
             ) : field.input === "frequency" ? (
-              <select
+              <Select
                 id={`${id}-${field.key}`}
-                value={values[field.key]}
-                onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
-                className="field w-full rounded-xl px-3 py-2"
-              >
-                {(Object.keys(FREQUENCY) as Frequency[]).map((value) => (
-                  <option key={value} value={value}>
-                    {FREQUENCY[value]}
-                  </option>
-                ))}
-              </select>
+                value={values[field.key] ?? ""}
+                onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
+                options={(Object.keys(FREQUENCY) as Frequency[]).map((value) => ({ value, label: FREQUENCY[value] }))}
+              />
             ) : (
               <input
                 id={`${id}-${field.key}`}
@@ -873,45 +868,28 @@ const CategorySelect: FC<{
       />
     )
   }
+  const toOption = (category: Category) => ({ value: category.id, label: category.name })
+  const first = automatic ? [{ value: "", label: "Choose for me" }] : []
+  const add = { value: NEW, label: `+ ${w.newCategory}…` }
+  const groups = moneyIn
+    ? [
+        ...(first.length ? [{ options: first }] : []),
+        { label: "Money in", options: usualIn.map(toOption) },
+        { label: "Everything else", options: categories.filter((category) => !usualIn.includes(category)).map(toOption) },
+        { options: [add] },
+      ]
+    : [{ options: [...first, ...categories.map(toOption), add] }]
   return (
-    <select
+    <Select
       id={id}
       value={value}
-      onChange={(event) => {
-        if (event.target.value === NEW) setAdding(true)
-        else onChange(event.target.value)
+      placeholder="Choose"
+      onChange={(next) => {
+        if (next === NEW) setAdding(true)
+        else onChange(next)
       }}
-      className="field w-full rounded-xl px-3 py-2"
-    >
-      {automatic && <option value="">Choose for me</option>}
-      {moneyIn ? (
-        <>
-          <optgroup label="Money in">
-            {usualIn.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Everything else">
-            {categories
-              .filter((category) => !usualIn.includes(category))
-              .map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-          </optgroup>
-        </>
-      ) : (
-        categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))
-      )}
-      <option value={NEW}>+ {w.newCategory}…</option>
-    </select>
+      groups={groups}
+    />
   )
 }
 

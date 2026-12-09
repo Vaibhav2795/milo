@@ -1,5 +1,6 @@
 import { useId, useState, type FC, type FormEvent } from "react"
 import { deleteRecurringTransaction, updateRecurringTransaction } from "../../api/recurring"
+import { Select } from "../Select"
 import { useCategories } from "../../hooks/useCategories"
 import { ApiError } from "../../lib/apiClient"
 import { refreshFinancialData } from "../../lib/refreshData"
@@ -135,36 +136,23 @@ export const RecurringSheet: FC<{
             <label htmlFor={`${id}-category`} className={labelClass} style={labelStyle}>
               Category
             </label>
-            <select
+            <Select
               id={`${id}-category`}
               value={chosenCategory}
-              onChange={(event) => setCategoryId(event.target.value)}
-              className="field w-full rounded-xl px-3 py-2"
-            >
-              <option value="">None</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+              onChange={setCategoryId}
+              options={[{ value: "", label: "None" }, ...categories.map((category) => ({ value: category.id, label: category.name }))]}
+            />
           </div>
           <div className="edit-field">
             <label htmlFor={`${id}-frequency`} className={labelClass} style={labelStyle}>
               How often
             </label>
-            <select
+            <Select
               id={`${id}-frequency`}
               value={frequency}
-              onChange={(event) => setFrequency(event.target.value as Frequency)}
-              className="field w-full rounded-xl px-3 py-2"
-            >
-              {(Object.keys(FREQUENCY) as Frequency[]).map((value) => (
-                <option key={value} value={value}>
-                  {FREQUENCY[value]}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setFrequency(value as Frequency)}
+              options={(Object.keys(FREQUENCY) as Frequency[]).map((value) => ({ value, label: FREQUENCY[value] }))}
+            />
           </div>
           <div className="edit-field">
             <label htmlFor={`${id}-next`} className={labelClass} style={labelStyle}>

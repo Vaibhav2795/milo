@@ -254,6 +254,152 @@ input[type="date"].field[data-empty]:not(:focus) {
   }
 }
 
+/* ---------- Dropdowns (components/Select.tsx) ---------- */
+
+/* Closed: a field like the others, the value on the left and a chevron on the right. */
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+/* A field doesn't shrink when pressed the way a button does. */
+.select-trigger:not(:disabled):active {
+  transform: none;
+}
+
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-value[data-placeholder] {
+  color: var(--color-subtle);
+}
+
+.select-icon {
+  display: flex;
+  flex: none;
+  color: var(--color-subtle);
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.select-trigger[data-popup-open] .select-icon {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .select-trigger:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-foreground) 22%, var(--color-border));
+  }
+}
+
+/* Open: Milo's surface, growing out of the field it belongs to. */
+.select-positioner {
+  z-index: 70;
+  outline: none;
+}
+
+.select-popup {
+  min-width: var(--anchor-width);
+  max-height: min(var(--available-height), 18rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 4%, transparent) inset,
+    0 16px 40px -12px rgba(0, 0, 0, 0.35);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.select-popup[data-starting-style],
+.select-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+/* Leaving is quicker than arriving: the choice is made, get out of the way. */
+.select-popup[data-ending-style] {
+  transition-duration: 120ms;
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.375rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5625rem;
+  font-size: 0.9375rem;
+  color: var(--color-foreground);
+  cursor: default;
+  outline: none;
+  user-select: none;
+}
+
+.select-item[data-highlighted] {
+  background: var(--color-primary-soft);
+}
+
+.select-item[data-selected] {
+  font-weight: 600;
+}
+
+.select-check {
+  display: flex;
+  flex: none;
+  color: var(--color-accent);
+}
+
+.select-group + .select-group,
+.select-group + .select-item,
+.select-item + .select-group {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.select-group-label {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-popup,
+  .select-icon {
+    transition: opacity 120ms ease-out;
+  }
+
+  .select-popup[data-starting-style],
+  .select-popup[data-ending-style] {
+    transform: none;
+  }
+
+  .select-trigger[data-popup-open] .select-icon {
+    transform: none;
+  }
+}
+
 .btn-primary {
   background: var(--color-primary);
   color: var(--color-on-accent);
@@ -2127,6 +2273,13 @@ button.detail-row:hover {
   /* The row sets the height here, not the field. */
   .modal-panel .edit-field > .field {
     min-height: 0;
+  }
+  .modal-panel .edit-field > .select-trigger {
+    justify-content: flex-end;
+  }
+  .modal-panel .edit-field > .select-trigger .select-value {
+    flex: none;
+    text-align: right;
   }
   /* A date reads like the other values: right-aligned, no icon (a tap opens
      the picker, like a settings row). */
