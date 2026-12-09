@@ -17,6 +17,6 @@
     "sourceMap": true,
     "declaration": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts", "config/**/*.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts", "config/**/*.ts", "evals/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

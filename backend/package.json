@@ -16,7 +16,8 @@
     "telegram:webhook:set": "tsx src/scripts/telegram-webhook.ts set",
     "telegram:webhook:delete": "tsx src/scripts/telegram-webhook.ts delete",
     "telegram:webhook:status": "tsx src/scripts/telegram-webhook.ts status",
-    "merchants:clean": "tsx src/scripts/clean-merchant-names.ts"
+    "merchants:clean": "tsx src/scripts/clean-merchant-names.ts",
+    "eval": "tsx evals/run.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -10,3 +10,5 @@ coverage/
 *.log
 
 .prisma/
+# Eval reports: generated per run.
+evals/results/
