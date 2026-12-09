@@ -1,0 +1,8 @@
+# The homepage is public: search engines and link previews may read it.
+# The app behind sign-in is not.
+User-agent: *
+Allow: /$
+Disallow: /chat
+Disallow: /settings
+Disallow: /admin
+Disallow: /api/

@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&family=Plus+Jakarta+Sans:wght@700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative; width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px;
+    background:
+      radial-gradient(700px 420px at 0% 0%, rgba(127,156,255,0.16), transparent 70%),
+      radial-gradient(640px 420px at 100% 100%, rgba(183,163,255,0.13), transparent 70%),
+      #111214;
+    color: #f2f3f5; font-family: Inter, system-ui, sans-serif;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; font: 700 34px "Plus Jakarta Sans", system-ui; letter-spacing: -0.01em; }
+  .brand img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #dff2e5; }
+  h1 { margin: 56px 0 0; width: 600px; font: 700 66px/1.04 "Plus Jakarta Sans", system-ui; letter-spacing: -0.035em; }
+  p { margin: 24px 0 0; width: 560px; font: 500 26px/1.45 Inter, system-ui; color: #b3b7bf; }
+  .chat {
+    position: absolute; right: 80px; top: 92px; width: 400px; padding: 26px;
+    border-radius: 32px; background: #1b1c1f; border: 1px solid #2e3035;
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column; gap: 16px; font: 500 22px Inter, system-ui;
+  }
+  .sent { align-self: flex-end; padding: 11px 18px; border-radius: 22px 22px 7px 22px; background: #26282c; }
+  .reply { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .reply img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #dff2e5; }
+  .tag { padding: 3px 11px; border-radius: 999px; background: #1c2f23; color: #4cc488; font: 600 16px Inter; }
+  .tag.bills { background: #33281a; color: #f0b453; }
+</style></head>
+<body><div class="card">
+  <div class="brand"><img src="milo-2048.png" alt="">Milo</div>
+  <h1>Your money, one message at a time.</h1>
+  <p>Type “450 Swiggy” or paste a bank SMS. Milo files it, on the web and in Telegram.</p>
+  <div class="chat">
+    <div class="sent">450 swiggy</div>
+    <div class="reply"><img src="milo-2048.png" alt="">₹450 added to Swiggy <span class="tag">Food</span></div>
+    <div class="sent">kal 1200 bijli ka bill</div>
+    <div class="reply"><img src="milo-2048.png" alt="">₹1,200 added to Electricity <span class="tag bills">Bills</span></div>
+    <div class="sent">car emi kab khatam hoga?</div>
+    <div class="reply"><img src="milo-2048.png" alt="">Car EMI ends on 9 Nov 2029</div>
+  </div>
+</div></body></html>

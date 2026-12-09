@@ -1,7 +1,8 @@
 {
-  "description": "Manage your finances effortlessly with an AI-powered dashboard that tracks spending, budgets, and insights tailored for personal finance in India.",
+  "title": "Milo · Your money, one message at a time",
+  "description": "Track money by chatting. Type “450 Swiggy” or paste a bank SMS and Milo files it. Budgets, goals and EMIs, on the web and Telegram.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,

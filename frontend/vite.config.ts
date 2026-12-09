@@ -23,6 +23,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      socialMeta(SOCIAL),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: "/src/**/*.stories.{ts,tsx,js,jsx}" }),
@@ -58,6 +59,78 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
+
+/**
+ * What a shared link shows (WhatsApp, LinkedIn, X, Slack, Facebook). Link
+ * crawlers don't run JavaScript, so these go into the built index.html.
+ * Only "/" is public; the app behind sign-in serves the same page, so one set
+ * of tags is the honest default.
+ *
+ * Keep the title under 60 characters and the description under 155.
+ */
+const SOCIAL = {
+  siteName: "Milo",
+  title: "Milo · Your money, one message at a time",
+  description:
+    "Track money by chatting. Type “450 Swiggy” or paste a bank SMS and Milo files it. Budgets, goals and EMIs, on the web and Telegram.",
+  /** Served from assets/favicon (the public folder): 1200×630, under 300 KB. */
+  image: "/og-image.png",
+  imageAlt: "Milo: “Your money, one message at a time.” A chat where “450 swiggy” becomes “₹450 added to Swiggy”.",
+  twitterSite: process.env.TWITTER_HANDLE?.trim() || "",
+}
+
+/**
+ * The site's public address, for absolute URLs (crawlers ignore relative ones).
+ * SITE_URL wins; on Railway, its public domain; otherwise a placeholder, loudly.
+ */
+function siteUrl(): string {
+  const configured = process.env.SITE_URL?.trim()
+  if (configured) return configured.replace(/\/$/, "")
+  const railway = process.env.RAILWAY_PUBLIC_DOMAIN?.trim()
+  if (railway) return `https://${railway}`
+  return "https://milo.example.com"
+}
+
+function socialMeta(social: typeof SOCIAL): Plugin {
+  return {
+    name: "milo-social-meta",
+    apply: "build",
+    transformIndexHtml() {
+      const url = siteUrl()
+      if (url === "https://milo.example.com") {
+        console.warn("\n[social-meta] SITE_URL isn't set: shared links will point at https://milo.example.com.\n")
+      }
+      const image = `${url}${social.image}`
+      const meta = (key: "property" | "name", id: string, content: string): HtmlTagDescriptor => ({
+        tag: "meta",
+        attrs: { [key]: id, content },
+        injectTo: "head",
+      })
+      const tags: HtmlTagDescriptor[] = [
+        { tag: "link", attrs: { rel: "canonical", href: `${url}/` }, injectTo: "head" },
+        meta("property", "og:site_name", social.siteName),
+        meta("property", "og:type", "website"),
+        meta("property", "og:url", `${url}/`),
+        meta("property", "og:title", social.title),
+        meta("property", "og:description", social.description),
+        meta("property", "og:locale", "en_IN"),
+        meta("property", "og:image", image),
+        meta("property", "og:image:secure_url", image),
+        meta("property", "og:image:type", "image/png"),
+        meta("property", "og:image:width", "1200"),
+        meta("property", "og:image:height", "630"),
+        meta("property", "og:image:alt", social.imageAlt),
+        meta("name", "twitter:card", "summary_large_image"),
+        meta("name", "twitter:title", social.title),
+        meta("name", "twitter:description", social.description),
+        meta("name", "twitter:image", image),
+        meta("name", "twitter:image:alt", social.imageAlt),
+      ]
+      if (social.twitterSite) tags.push(meta("name", "twitter:site", social.twitterSite))
+      return tags
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string
@@ -108,7 +181,6 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   const title = config.title ?? "Milo"
   const description = config.description ?? ""
   const favicon = config.icons?.icon ?? ""
-  const socialImage = config.openGraph?.image ?? ""
   const language = sanitizeHtmlValue(config.language) || "en"
   const googleAnalyticsId = sanitizeHtmlValue(
     config.analytics?.googleAnalyticsId,
@@ -177,39 +249,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
             injectTo: "head",
           })
         }
-        if (title) {
-          tags.push({
-            tag: "meta",
-            attrs: { property: "og:title", content: title },
-            injectTo: "head",
-          })
-        }
-        if (description) {
-          tags.push({
-            tag: "meta",
-            attrs: { property: "og:description", content: description },
-            injectTo: "head",
-          })
-        }
-        if (socialImage) {
-          tags.push(
-            {
-              tag: "meta",
-              attrs: { property: "og:image", content: socialImage },
-              injectTo: "head",
-            },
-            {
-              tag: "meta",
-              attrs: { name: "twitter:card", content: "summary_large_image" },
-              injectTo: "head",
-            },
-            {
-              tag: "meta",
-              attrs: { name: "twitter:image", content: socialImage },
-              injectTo: "head",
-            },
-          )
-        }
+        // Open Graph and Twitter tags come from socialMeta() below, with absolute URLs.
 
         if (googleAnalyticsId) {
           tags.push(
