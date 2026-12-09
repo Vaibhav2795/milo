@@ -77,6 +77,13 @@ describe("Google auth routes", () => {
     app = await buildTestApp()
   })
 
+  it("tells the web app Google sign-in is offered when it's configured", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/auth/providers" })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toEqual({ google: true })
+  })
+
   it("redirects to Google without a Milo session", async () => {
     const response = await app.inject({
       method: "GET",

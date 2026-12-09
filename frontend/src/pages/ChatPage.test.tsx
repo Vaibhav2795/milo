@@ -168,7 +168,7 @@ describe("Web chat", () => {
       </MemoryRouter>,
     )
     expect(screen.getByLabelText("Email")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy()
     expect(screen.queryByText("Hi, I'm Milo")).toBeNull()
     expect(screen.queryByText(/connect existing telegram/i)).toBeNull()
     expect(screen.queryByText(/pending auth claim/i)).toBeNull()

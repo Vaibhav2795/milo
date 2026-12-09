@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "../lib/apiClient"
@@ -7,6 +7,11 @@ import { AuthPage } from "./AuthPage"
 const login = vi.fn()
 const register = vi.fn()
 const startGoogleLogin = vi.fn()
+const getAuthProviders = vi.fn()
+
+vi.mock("../api/auth", () => ({
+  getAuthProviders: () => getAuthProviders(),
+}))
 
 vi.mock("./useAuth", () => ({
   useAuth: () => ({
@@ -26,6 +31,7 @@ describe("Auth page", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    getAuthProviders.mockResolvedValue({ google: true })
     localStorage.clear()
     sessionStorage.clear()
   })
@@ -80,8 +86,24 @@ describe("Auth page", () => {
 
   it("starts Google sign-in through the backend redirect", async () => {
     render(<AuthPage />)
-    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }))
     expect(startGoogleLogin).toHaveBeenCalledOnce()
     expect(startGoogleLogin.mock.calls[0]).toEqual([])
+  })
+
+  it("hides Google sign-in when the server doesn't offer it", async () => {
+    getAuthProviders.mockResolvedValue({ google: false })
+    render(<AuthPage />)
+    await waitFor(() => expect(getAuthProviders).toHaveBeenCalled())
+    expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull()
+  })
+
+  it("marks the field an error is about", async () => {
+    render(<AuthPage />)
+    await userEvent.type(screen.getByLabelText("Email"), "nope")
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }))
+    expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true")
+    await userEvent.type(screen.getByLabelText("Email"), "@example.com")
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 })

@@ -26,3 +26,10 @@ export function updateName(name: string): Promise<AuthResponse> {
 export function startGoogleLogin(): void {
   window.location.assign(`${API_BASE_URL}/api/auth/google`)
 }
+
+export type AuthProviders = { google: boolean }
+
+/** Which sign-in options the server offers. */
+export function getAuthProviders(): Promise<AuthProviders> {
+  return apiGet<AuthProviders>("/api/auth/providers")
+}

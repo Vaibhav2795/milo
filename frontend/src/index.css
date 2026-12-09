@@ -2160,3 +2160,395 @@ button.detail-row:hover {
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
+
+/* ---------- Sign-in page ---------- */
+/* Phones read top to bottom: what Milo is, the form, then an example.
+   Wide screens put the story on the left and keep the form beside it. */
+
+.auth-page {
+  min-height: 100dvh;
+  background: var(--color-background);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "intro" "panel" "showcase";
+  gap: 1.75rem;
+  padding: 2.5rem 1.25rem 3rem;
+  justify-content: center;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 30rem) 25rem;
+    grid-template-areas: "intro panel" "showcase panel";
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(3rem, 7vw, 6.5rem);
+    row-gap: 2.5rem;
+    align-content: center;
+    padding: 4rem 2.5rem;
+  }
+}
+
+.auth-intro {
+  grid-area: intro;
+  max-width: 30rem;
+  width: 100%;
+  justify-self: center;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-title-sm);
+  color: var(--color-foreground);
+}
+
+.auth-headline {
+  margin-top: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.875rem, 1.2rem + 2.4vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--color-foreground);
+  text-wrap: balance;
+}
+
+.auth-lede {
+  margin-top: 0.875rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+/* The form: the one solid surface on the page. */
+.auth-panel {
+  grid-area: panel;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 25rem;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+}
+
+@media (min-width: 640px) {
+  .auth-panel {
+    padding: 2rem;
+  }
+}
+
+/* Log in / Sign up: a segmented control at the top, not a link at the bottom. */
+.auth-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--color-primary-soft);
+}
+
+.auth-segmented button {
+  position: relative;
+  z-index: 1;
+  min-height: 2.5rem;
+  border-radius: 0.625rem;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--color-muted);
+  transition: color 200ms ease-out;
+}
+
+.auth-segmented button[aria-pressed="true"] {
+  color: var(--color-foreground);
+}
+
+.auth-segmented-thumb {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  width: calc(50% - 0.25rem);
+  border-radius: 0.625rem;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgba(17, 18, 20, 0.12);
+  transition: transform 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.auth-segmented[data-mode="signup"] .auth-segmented-thumb {
+  transform: translateX(100%);
+}
+
+.auth-heading {
+  margin-top: 1.5rem;
+}
+
+.auth-heading h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-foreground);
+}
+
+.auth-heading p {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 0.875rem;
+  font-size: 1rem; /* 16px keeps iOS from zooming into the field */
+  font-weight: 400;
+}
+
+.auth-input::placeholder {
+  color: var(--color-subtle);
+}
+
+.auth-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+/* A full-height target at the field's edge, not a small word to aim at. */
+.auth-reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 1rem;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.auth-error {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-danger);
+}
+
+.auth-submit {
+  min-height: 3rem;
+  margin-top: 0.25rem;
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.auth-submit:disabled,
+.auth-google:disabled {
+  opacity: 0.6;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: background-color 160ms ease-out;
+}
+
+@media (hover: hover) {
+  .auth-google:hover:not(:disabled) {
+    background: var(--color-primary-soft);
+  }
+}
+
+/* Things that appear (the confirm field, the Google button) arrive, they don't pop. */
+.auth-reveal-in {
+  animation: auth-reveal-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@keyframes auth-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* The example: Milo shown working, not described. */
+.auth-showcase {
+  grid-area: showcase;
+  max-width: 30rem;
+  width: 100%;
+  justify-self: center;
+}
+
+.auth-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.25rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+  border: 1px solid var(--color-border);
+}
+
+.auth-exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  animation: auth-message-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.auth-exchange:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.auth-exchange:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes auth-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.auth-bubble-sent {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1.125rem 1.125rem 0.375rem 1.125rem;
+  background: var(--color-bubble);
+  color: var(--color-foreground);
+  font-size: 0.9375rem;
+}
+
+.auth-bubble-reply {
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  max-width: 88%;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--color-foreground);
+}
+
+.auth-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--tint-green);
+  color: var(--ink-green);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+
+.auth-features {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .auth-features {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.auth-features li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: var(--text-ui);
+  line-height: 1.4;
+}
+
+.auth-features strong {
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.auth-features span {
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-segmented-thumb {
+    transition: none;
+  }
+
+  .auth-reveal-in,
+  .auth-exchange {
+    animation: auth-fade-in 200ms ease-out both;
+    animation-delay: 0ms;
+  }
+
+  @keyframes auth-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .auth-chat {
+    background: var(--color-surface);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .auth-segmented {
+    border: 1px solid var(--color-border);
+  }
+}

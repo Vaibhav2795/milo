@@ -81,6 +81,11 @@ export const authRoute: FastifyPluginAsync = async (app) => {
     return reply.send({ user: { ...session.user, name } })
   })
 
+  // Which sign-in options this server offers, so the web app only shows what works.
+  app.get("/api/auth/providers", async () => ({
+    google: Boolean(googleOAuthService && env.GOOGLE_AUTH_SUCCESS_REDIRECT),
+  }))
+
   app.get("/api/auth/google", async (_request, reply) => {
     if (!googleOAuthService || !env.GOOGLE_AUTH_SUCCESS_REDIRECT) {
       return sendAuthError(new GoogleAuthUnavailableError(), reply)
