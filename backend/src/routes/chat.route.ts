@@ -69,6 +69,11 @@ const confirmSchema = z
           .nullable()
           .optional(),
         frequency: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).optional(),
+        /** A repeating payment's last date; "" or null clears it. */
+        endDate: z
+          .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.string().datetime({ offset: true }), z.literal("")])
+          .nullable()
+          .optional(),
       })
       .strict()
       .optional(),

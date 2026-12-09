@@ -38,6 +38,8 @@ export const RecurringSheet: FC<{
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [frequency, setFrequency] = useState<Frequency>(item.frequency)
   const [next, setNext] = useState(toDateInput(item.nextRunDate))
+  const initialEnd = item.endDate ? toDateInput(item.endDate) : ""
+  const [end, setEnd] = useState(initialEnd)
   const [busy, setBusy] = useState<Busy>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +47,9 @@ export const RecurringSheet: FC<{
   const chosenCategory = categoryId ?? initialCategory
   const cleanAmount = amount.replace(/[,\s₹]/g, "")
   const amountValid = /^\d{1,12}(?:\.\d{1,2})?$/.test(cleanAmount) && Number(cleanAmount) > 0
-  const valid = amountValid && merchant.trim().length > 0 && next !== ""
+  // Dates as YYYY-MM-DD compare correctly as text.
+  const endBeforeNext = end !== "" && next !== "" && end < next
+  const valid = amountValid && merchant.trim().length > 0 && next !== "" && !endBeforeNext
 
   async function run(kind: Exclude<Busy, null>, body: UpdateRecurringBody | null) {
     setBusy(kind)
@@ -67,6 +71,7 @@ export const RecurringSheet: FC<{
         category: data.category?.name ?? null,
         frequency: data.frequency,
         nextRunDate: data.nextRunDate,
+        endDate: data.endDate,
         isActive: data.isActive,
       })
       onClose()
@@ -85,6 +90,7 @@ export const RecurringSheet: FC<{
     if (chosenCategory !== initialCategory) body.categoryId = chosenCategory || null
     if (frequency !== item.frequency) body.frequency = frequency
     if (next !== toDateInput(item.nextRunDate)) body.nextRunDate = new Date(`${next}T12:00:00`).toISOString()
+    if (end !== initialEnd) body.endDate = end ? new Date(`${end}T12:00:00`).toISOString() : null
     if (Object.keys(body).length === 0) return onClose()
     void run("save", body)
   }
@@ -172,6 +178,26 @@ export const RecurringSheet: FC<{
               onChange={(event) => setNext(event.target.value)}
               className="field w-full rounded-xl px-3 py-2"
             />
+          </div>
+          <div className="edit-field col-span-2">
+            <label htmlFor={`${id}-end`} className={labelClass} style={labelStyle}>
+              Last payment (optional)
+            </label>
+            <input
+              id={`${id}-end`}
+              type="date"
+              value={end}
+              min={next || undefined}
+              onChange={(event) => setEnd(event.target.value)}
+              aria-invalid={endBeforeNext || undefined}
+              aria-describedby={endBeforeNext ? `${id}-end-error` : undefined}
+              className="field w-full rounded-xl px-3 py-2"
+            />
+            {endBeforeNext && (
+              <p id={`${id}-end-error`} className="text-danger mt-1" style={{ fontSize: "var(--text-2xs)" }}>
+                The last payment can’t be before the next one.
+              </p>
+            )}
           </div>
         </div>
         {error && (

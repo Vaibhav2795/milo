@@ -27,7 +27,7 @@ Return one JSON object, no markdown:
  "budget": {"category":"<name>","amount":"<digits or null>"},
  "goal": {"name":"<name or null>","amount":"<digits or null>","date":"<YYYY-MM-DD or null>","status":"ACTIVE"|"COMPLETED"|"ARCHIVED"|null,"rename":null},
  "saving": {"goal":"<goal name or null>","amount":"<digits or null>","note":null},
- "recurring": {"name":"<merchant or what it is>","type":"EXPENSE"|"INCOME"|"TRANSFER","amount":"<digits or null>","category":null,"frequency":"DAILY"|"WEEKLY"|"MONTHLY"|"YEARLY","start":"<YYYY-MM-DD or null>","active":true|false|null},
+ "recurring": {"name":"<merchant or what it is>","type":"EXPENSE"|"INCOME"|"TRANSFER","amount":"<digits or null>","category":null,"frequency":"DAILY"|"WEEKLY"|"MONTHLY"|"YEARLY","start":"<YYYY-MM-DD or null>","end":"<YYYY-MM-DD or null>","payments":<number of payments or null>,"active":true|false|null},
  "rule": {"merchant":"<name>","category":"<category or null>"},
  "question": {"topic":"summary"|"transactions"|"budgets"|"goals"|"recurring"|"rules"|"insights","merchant":null,"category":null,"goal":null,"type":null,"dateFrom":null,"dateTo":null,"minAmount":null,"maxAmount":null,"sortBy":null,"limit":null},
  "reply": "<only for kind chat: one short friendly sentence in the user's language>"
@@ -42,10 +42,10 @@ about (for add, edit and delete):
 - budget: a monthly limit for a category. Setting, raising or lowering it is add. "budget.category" is required.
 - goal: something they're saving towards, with a target amount and optional date. Edit uses goal.name to say which goal; put a new name in goal.rename and new values in amount, date or status.
 - saving: money put aside towards a goal ("I saved 20k for my bike"). Not an expense. "I spent 20k on a bike" is a transaction.
-- recurring: a payment or income the message says repeats ("every month", "monthly", "weekly", "har mahine"). Salary, rent or an EMI without such words is a one-off transaction or an edit, not recurring. Pausing or stopping it is edit with active false; resuming is active true; a new amount or next date is edit. recurring.name says which one.
+- recurring: a payment or income the message says repeats ("every month", "monthly", "weekly", "har mahine"). Salary, rent or an EMI without such words is a one-off transaction or an edit, not recurring. How long it runs: a count ("for 36 months", "60 EMIs", "24 installments left") goes in "payments", never turned into a date; an end ("till March 2028", "ends Dec 2027") goes in "end" (a month alone: its last day). Saying when an existing one ends ("car EMI ends in March 2028", "12 EMIs left on my car loan") is edit. Pausing or stopping it is edit with active false; resuming is active true; a new amount or next date is edit. recurring.name says which one.
 - rule: always file a merchant under a category ("Remember Amazon as Shopping"). Forgetting a rule is delete.
 
-ask: topic "summary" for totals or how the month is going; "transactions" to list or find transactions; "budgets" for budgets or what's left in one (set category); "goals" for goals or progress on one (set goal); "recurring" for subscriptions and repeating payments; "rules" for merchant rules; "insights" for advice, "how am I doing" or "am I overspending". dateFrom/dateTo use today|yesterday|this_week|last_7_days|this_month|last_month|YYYY-MM-DD|YYYY-MM. sortBy is DATE_DESC|AMOUNT_DESC|null.
+ask: topic "summary" for totals or how the month is going; "transactions" to list or find transactions; "budgets" for budgets or what's left in one (set category); "goals" for goals or progress on one (set goal); "recurring" for subscriptions and repeating payments, and for when one ends or how many payments are left ("when will my car EMI complete?", "kitni EMI baaki hain": set merchant to its name; these are not goals); "rules" for merchant rules; "insights" for advice, "how am I doing" or "am I overspending". dateFrom/dateTo use today|yesterday|this_week|last_7_days|this_month|last_month|YYYY-MM-DD|YYYY-MM. sortBy is DATE_DESC|AMOUNT_DESC|null.
 
 Categories: Food, Groceries, Transport, Fuel, Shopping, Bills, Rent, EMI, Entertainment, Travel, Healthcare, Fitness, Education, Family, Pets, Investment, Finance, Government, Salary, Other.
 Amounts: digits only. 10k = 10000, 2.1 lakh = 210000, 1 crore = 10000000.
@@ -129,6 +129,12 @@ const understandingSchema = z.object({
       category: text,
       frequency: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).catch("MONTHLY"),
       start: date,
+      end: date,
+      // "36" or 36: a model may send either.
+      payments: z
+        .preprocess((value) => (typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value) : value), z.number().int().min(1).max(1200).nullable().optional())
+        .catch(null)
+        .transform((value) => value ?? null),
       active: z.boolean().nullable().optional().catch(null),
     })
     .optional(),

@@ -195,6 +195,31 @@ export const CASES: EvalCase[] = [
     expect: { kind: "edit", about: "recurring", "recurring.name": "~netflix", "recurring.active": false },
   },
 
+  {
+    id: "recurring-emi-count",
+    message: "car emi 24020 a month for 36 months",
+    action: "recurring",
+    expect: { kind: "add", about: "recurring", "recurring.amount": 24020, "recurring.frequency": "MONTHLY", "recurring.payments": 36 },
+  },
+  {
+    id: "recurring-set-end",
+    message: "my car emi ends in March 2028",
+    action: "recurring",
+    expect: { kind: "edit", about: "recurring", "recurring.name": "~car", "recurring.end": { startsWith: "2028-03" } },
+  },
+  {
+    id: "ask-emi-end",
+    message: "when will my car emi complete?",
+    action: "question",
+    expect: { kind: "ask", "question.topic": "recurring", "question.merchant": "~car" },
+  },
+  {
+    id: "ask-emis-left-hinglish",
+    message: "car loan ki kitni EMI baaki hain",
+    action: "question",
+    expect: { kind: "ask", "question.topic": "recurring", "question.merchant": "~car" },
+  },
+
   // ---------- Merchant rules ----------
   {
     id: "rule-set",

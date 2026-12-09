@@ -59,6 +59,8 @@ export type RecurringSummary = {
   category: string | null
   frequency: Frequency
   nextRunDate: string
+  /** The last payment's date (an EMI's final instalment), or null; missing on older messages. */
+  endDate?: string | null
   isActive: boolean
 }
 
@@ -120,6 +122,7 @@ export type Draft = {
     category: string | null
     frequency: Frequency
     startDate: string
+    endDate?: string | null
   }
   rule?: { merchant: string; categoryId: string; category: string }
   /** RECURRING_DUE: the day it was due, and what was recorded once paid. */
@@ -202,6 +205,8 @@ export type DraftChanges = {
   targetDate?: string | null
   /** How often a repeating payment runs. */
   frequency?: Frequency
+  /** A repeating payment's last date, or null to clear it. */
+  endDate?: string | null
 }
 
 /** What a card sends when confirming. */

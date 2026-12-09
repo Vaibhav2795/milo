@@ -492,7 +492,7 @@ const DraftEditor: FC<{
 /* ---------- Set up a budget, goal, repeating payment or rule ---------- */
 
 type FieldSpec = {
-  key: "amount" | "name" | "merchant" | "targetDate" | "categoryId" | "frequency" | "date"
+  key: "amount" | "name" | "merchant" | "targetDate" | "categoryId" | "frequency" | "date" | "endDate"
   label: string
   input: "amount" | "text" | "date" | "category" | "frequency"
   initial: string
@@ -551,7 +551,7 @@ function setup(draft: Draft): { line: Parameters<typeof ItemLine>[0]; fields: Fi
           icon: transactionGlyph(r.type, r.category),
           tone: transactionTone(r.type, r.category),
           title: r.merchant ?? "Name it",
-          subtitle: `${FREQUENCY[r.frequency]} · from ${formatTransactionDate(r.startDate)}${r.category ? ` · ${r.category}` : ""}`,
+          subtitle: `${FREQUENCY[r.frequency]} · from ${formatTransactionDate(r.startDate)}${r.endDate ? ` · ends ${formatMonthYear(r.endDate)}` : ""}${r.category ? ` · ${r.category}` : ""}`,
           value: amount ? formatInr(amount) : "₹ —",
           valueColor: amount ? undefined : "var(--color-subtle)",
         },
@@ -561,6 +561,7 @@ function setup(draft: Draft): { line: Parameters<typeof ItemLine>[0]; fields: Fi
           { key: "categoryId", label: "Category", input: "category", initial: r.categoryId ?? "" },
           { key: "frequency", label: "How often", input: "frequency", initial: r.frequency, required: true },
           { key: "date", label: "Next payment", input: "date", initial: toDateInput(r.startDate), required: true },
+          { key: "endDate", label: "Last payment (optional)", input: "date", initial: r.endDate ? toDateInput(r.endDate) : "" },
         ],
       }
     }
@@ -757,6 +758,7 @@ const FieldsEditor: FC<{
       if (value === field.initial) continue
       if (field.key === "targetDate") changes.targetDate = value || null
       else if (field.key === "date") changes.date = new Date(`${value}T12:00:00`).toISOString()
+      else if (field.key === "endDate") changes.endDate = value ? new Date(`${value}T12:00:00`).toISOString() : null
       else if (field.key === "frequency") changes.frequency = value as Frequency
       else if (field.key === "merchant") changes.merchant = value || null
       else if (field.key === "categoryId") changes.categoryId = value || null

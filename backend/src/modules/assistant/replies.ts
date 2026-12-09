@@ -228,6 +228,32 @@ export const replies = {
     })
   },
 
+  /** When a repeating payment with an end date finishes: last date, payments and money left. */
+  recurringEnds(language: ReplyLanguage, name: string, last: string, left: number, remaining: string) {
+    return pick(language, {
+      ENGLISH: `${name} ends on ${last}: ${left} ${left === 1 ? "payment" : "payments"} left, ${remaining} in all.`,
+      HINDI: `${name} ${last} को पूरा होगा: ${left} किस्तें बाकी, कुल ${remaining}।`,
+      HINGLISH: `${name} ${last} ko complete hoga: ${left} ${left === 1 ? "payment" : "payments"} baaki, total ${remaining}.`,
+    })
+  },
+
+  recurringEnded(language: ReplyLanguage, name: string, last: string) {
+    return pick(language, {
+      ENGLISH: `${name} is complete: the last payment was on ${last}.`,
+      HINDI: `${name} पूरा हो गया: आखिरी किस्त ${last} को थी।`,
+      HINGLISH: `${name} complete ho gaya: last payment ${last} ko tha.`,
+    })
+  },
+
+  /** No end date saved yet: ask for it, the way Milo understands it. */
+  recurringNoEnd(language: ReplyLanguage, name: string) {
+    return pick(language, {
+      ENGLISH: `I don't know when ${name} ends yet. Tell me, like “${name} ends in March 2028” or “${name}: 24 payments left”.`,
+      HINDI: `${name} कब खत्म होगा, यह मुझे अभी नहीं पता। बताइए, जैसे “${name} March 2028 में खत्म होगा” या “${name} की 24 किस्तें बाकी हैं”।`,
+      HINGLISH: `${name} kab khatam hoga, abhi pata nahi. Batao, jaise “${name} March 2028 mein khatam hoga” ya “${name} ki 24 EMI baaki hain”.`,
+    })
+  },
+
   recurringCreated(language: ReplyLanguage, name: string) {
     return pick(language, {
       ENGLISH: `I'll ask you about ${name} on each due date.`,

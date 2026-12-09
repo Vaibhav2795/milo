@@ -29,6 +29,8 @@ export type DraftChanges = {
   targetDate?: string | null
   /** How often a repeating payment runs. */
   frequency?: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY"
+  /** A repeating payment's last date; empty or null clears it. */
+  endDate?: string | null
 }
 
 export type ConfirmInput = {

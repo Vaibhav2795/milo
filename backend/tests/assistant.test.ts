@@ -204,6 +204,7 @@ function setup(understanding?: Partial<Understanding> | null) {
           merchant: input.merchant,
           frequency: input.frequency,
           nextRunDate: input.nextRunDate,
+          endDate: input.endDate ?? null,
           isActive: true,
           category: category(input.categoryId),
         }
@@ -700,7 +701,7 @@ describe("Assistant: budgets, goals, savings, repeating payments and rules", () 
     const ctx = setup({
       kind: "add",
       about: "recurring",
-      recurring: { name: "Netflix", type: "EXPENSE", amount: "649", category: null, frequency: "MONTHLY", start: null, active: null },
+      recurring: { name: "Netflix", type: "EXPENSE", amount: "649", category: null, frequency: "MONTHLY", start: null, end: null, payments: null, active: null },
     })
     expect((await ctx.send("Netflix 649 every month")).content).toBe("I'll ask you about Netflix on each due date.")
     const record = [...ctx.recurring.values()][0]!
@@ -713,7 +714,7 @@ describe("Assistant: budgets, goals, savings, repeating payments and rules", () 
       about: "recurring",
       confidence: "high",
       transactions: [],
-      recurring: { name: "netflix", type: "EXPENSE", amount: null, category: null, frequency: "MONTHLY", start: null, active: false },
+      recurring: { name: "netflix", type: "EXPENSE", amount: null, category: null, frequency: "MONTHLY", start: null, end: null, payments: null, active: false },
       reply: null,
     } as Understanding)
     const paused = await ctx.send("pause netflix")
@@ -727,7 +728,7 @@ describe("Assistant: budgets, goals, savings, repeating payments and rules", () 
     const ctx = setup({
       kind: "add",
       about: "recurring",
-      recurring: { name: "YouTube Premium", type: "EXPENSE", amount: null, category: null, frequency: "MONTHLY", start: null, active: null },
+      recurring: { name: "YouTube Premium", type: "EXPENSE", amount: null, category: null, frequency: "MONTHLY", start: null, end: null, payments: null, active: null },
     })
     const reply = await ctx.send("Add monthly payment for youtube premium")
     expect(ctx.recurring.size).toBe(0)
@@ -760,6 +761,72 @@ describe("Assistant: budgets, goals, savings, repeating payments and rules", () 
     await ctx.assistant.drafts.undo(USER, id)
     expect(ctx.transactions.size).toBe(0)
     expect(ctx.recurring.get(car.id)!.nextRunDate.toISOString()).toBe("2026-12-08T06:30:00.000Z")
+  })
+
+  describe("when a repeating payment ends", () => {
+    const carEmi = (ctx: ReturnType<typeof setup>, end: Date | null, next = new Date("2027-01-09T06:30:00Z")) =>
+      ctx.deps.recurring.create({
+        userId: USER, type: "EXPENSE", amount: "24020", merchant: "Car EMI", categoryId: null, frequency: "MONTHLY",
+        startDate: new Date("2026-12-09T06:30:00Z"), nextRunDate: next, endDate: end,
+      })
+    const askAbout = (name: string) => ({
+      kind: "ask" as const,
+      question: { topic: "recurring" as const, merchant: name, category: null, goal: null, type: null, dateFrom: null, dateTo: null, minAmount: null, maxAmount: null, sortBy: null, limit: null },
+    })
+
+    it("works out the last date from a number of payments", async () => {
+      const ctx = setup({
+        kind: "add",
+        about: "recurring",
+        recurring: { name: "Car EMI", type: "EXPENSE", amount: "24020", category: null, frequency: "MONTHLY", start: "2026-12-09", end: null, payments: 36, active: null },
+      })
+      await ctx.send("car emi 24020 a month for 36 months")
+      // 36 monthly payments from 9 Dec 2026: the last is 9 Nov 2029.
+      expect([...ctx.recurring.values()][0]!.endDate?.toISOString().slice(0, 10)).toBe("2029-11-09")
+    })
+
+    it("says when it ends, how many payments are left and how much", async () => {
+      const ctx = setup(askAbout("car emi"))
+      await carEmi(ctx, new Date("2029-11-09T06:30:00Z"))
+      const reply = await ctx.send("when will my car emi complete?")
+      // Jan 2027 through Nov 2029: 35 payments.
+      expect(reply.content).toBe("Car EMI ends on 9 Nov 2029: 35 payments left, ₹8,40,700 in all.")
+      expect(reply.parts).toEqual([{ type: "recurring", items: [expect.objectContaining({ merchant: "Car EMI", endDate: "2029-11-09T06:30:00.000Z" })] }])
+    })
+
+    it("asks for the end when it doesn't know it, instead of looking for a goal", async () => {
+      const ctx = setup(askAbout("car emi"))
+      await carEmi(ctx, null)
+      const reply = await ctx.send("when will my car emi complete?")
+      expect(reply.content).toBe("I don't know when Car EMI ends yet. Tell me, like “Car EMI ends in March 2028” or “Car EMI: 24 payments left”.")
+    })
+
+    it("takes an end from \"payments left\", counted from the next payment", async () => {
+      const ctx = setup({
+        kind: "edit",
+        about: "recurring",
+        recurring: { name: "car emi", type: "EXPENSE", amount: null, category: null, frequency: "MONTHLY", start: null, end: null, payments: 12, active: null },
+      })
+      const car = await carEmi(ctx, null)
+      const reply = await ctx.send("12 EMIs left on my car loan")
+      await ctx.assistant.drafts.confirm(USER, ctx.firstDraftId(reply))
+      expect(ctx.recurring.get(car.id)!.endDate?.toISOString().slice(0, 10)).toBe("2027-12-09")
+    })
+
+    it("stops after the last instalment is paid, and Undo brings it back", async () => {
+      const ctx = setup()
+      const last = new Date("2029-11-09T06:30:00Z")
+      const car = await carEmi(ctx, last, last)
+      const reply = await ctx.assistant.dueReminders(USER, new Date("2029-11-09T10:00:00Z"))
+      const id = ctx.firstDraftId(reply!)
+
+      await ctx.assistant.drafts.confirm(USER, id)
+      expect(ctx.recurring.get(car.id)).toMatchObject({ isActive: false, nextRunDate: last })
+      expect(await ctx.assistant.dueReminders(USER, new Date("2029-12-09T10:00:00Z"))).toBeNull()
+
+      await ctx.assistant.drafts.undo(USER, id)
+      expect(ctx.recurring.get(car.id)).toMatchObject({ isActive: true, nextRunDate: last })
+    })
   })
 
   it("skips this one when not paid, and isn't due before its day", async () => {

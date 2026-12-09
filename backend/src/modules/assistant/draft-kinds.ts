@@ -61,6 +61,8 @@ export type RecurringSummary = {
   category: string | null
   frequency: Frequency
   nextRunDate: string
+  /** The last payment's date, or null when it repeats with no end. */
+  endDate: string | null
   isActive: boolean
 }
 
@@ -101,12 +103,14 @@ export type RecurringFields = {
   category: string | null
   frequency: Frequency
   startDate: string
+  /** The last payment's date ("60 EMIs", "till March 2028"), or null. */
+  endDate?: string | null
 }
 export type CreateRecurringPayload = Base & { recurring: RecurringFields; result?: RecurringSummary }
 export type UpdateRecurringPayload = Base & {
   candidates: RecurringSummary[]
-  changes: { amount?: string; isActive?: boolean; nextRunDate?: string }
-  previous?: { amount: string; isActive: boolean; nextRunDate: string }
+  changes: { amount?: string; isActive?: boolean; nextRunDate?: string; endDate?: string | null }
+  previous?: { amount: string; isActive: boolean; nextRunDate: string; endDate?: string | null }
 }
 export type DeleteRecurringPayload = Base & { candidates: RecurringSummary[] }
 /**
@@ -207,6 +211,7 @@ export function summarizeRecurring(record: RecurringRecord): RecurringSummary {
     category: record.category?.name ?? null,
     frequency: record.frequency,
     nextRunDate: record.nextRunDate.toISOString(),
+    endDate: record.endDate?.toISOString() ?? null,
     isActive: record.isActive,
   }
 }
@@ -464,10 +469,13 @@ const createRecurring: Handler<CreateRecurringPayload> = {
       ...(input.changes?.merchant !== undefined && { merchant: input.changes.merchant }),
       ...(input.changes?.date && { startDate: input.changes.date }),
       ...(input.changes?.frequency && { frequency: input.changes.frequency }),
+      ...(input.changes?.endDate !== undefined && { endDate: input.changes.endDate || null }),
       ...(await categoryChange(deps, userId, input.changes)),
     }
     const amount = positiveAmount(fields.amount, "Add an amount before saving.")
     const start = new Date(fields.startDate)
+    const end = fields.endDate ? new Date(fields.endDate) : null
+    if (end && end.getTime() < start.getTime()) throw new InvalidDraftError("The last payment can't be before the first.")
     const created = await deps.recurring.create({
       userId,
       type: fields.type,
@@ -477,6 +485,7 @@ const createRecurring: Handler<CreateRecurringPayload> = {
       frequency: fields.frequency,
       startDate: start,
       nextRunDate: start,
+      endDate: end,
     })
     return { payload: { ...payload, recurring: { ...fields, amount }, result: summarizeRecurring(created) } }
   },
@@ -493,10 +502,15 @@ const updateRecurring: Handler<UpdateRecurringPayload> = {
       ...(input.changes?.amount && { amount: input.changes.amount }),
       ...(input.changes?.date && { nextRunDate: input.changes.date }),
     }
+    const next = changes.nextRunDate ? new Date(changes.nextRunDate) : new Date(target.nextRunDate)
+    if (changes.endDate && new Date(changes.endDate).getTime() < next.getTime()) {
+      throw new InvalidDraftError("The last payment can't be before the next one.")
+    }
     const updated = await deps.recurring.update(userId, target.id, {
       ...(changes.amount && { amount: changes.amount }),
       ...(changes.isActive !== undefined && { isActive: changes.isActive }),
       ...(changes.nextRunDate && { nextRunDate: new Date(changes.nextRunDate) }),
+      ...(changes.endDate !== undefined && { endDate: changes.endDate ? new Date(changes.endDate) : null }),
     })
     if (!updated) throw new DraftConflictError("DISCARDED")
     return {
@@ -504,7 +518,7 @@ const updateRecurring: Handler<UpdateRecurringPayload> = {
         ...payload,
         changes,
         candidates: [summarizeRecurring(updated)],
-        previous: { amount: target.amount, isActive: target.isActive, nextRunDate: target.nextRunDate },
+        previous: { amount: target.amount, isActive: target.isActive, nextRunDate: target.nextRunDate, endDate: target.endDate ?? null },
       },
     }
   },
@@ -515,6 +529,7 @@ const updateRecurring: Handler<UpdateRecurringPayload> = {
       amount: payload.previous.amount,
       isActive: payload.previous.isActive,
       nextRunDate: new Date(payload.previous.nextRunDate),
+      ...(payload.previous.endDate !== undefined && { endDate: payload.previous.endDate ? new Date(payload.previous.endDate) : null }),
     })
   },
 }
@@ -529,6 +544,17 @@ const deleteRecurring: Handler<DeleteRecurringPayload> = {
 
 /** After this one: the next date it's due. */
 const nextAfter = (payload: RecurringDuePayload) => calculateNextRunDate(new Date(payload.due), payload.recurring.frequency)
+
+/**
+ * On to the next payment, or, after the last instalment (an EMI's final month),
+ * finished: it stops, and no more "Did you pay it?" questions come.
+ */
+async function moveOn(deps: AssistantDeps, userId: string, payload: RecurringDuePayload) {
+  const next = nextAfter(payload)
+  const end = payload.recurring.endDate ? new Date(payload.recurring.endDate) : null
+  if (end && next.getTime() > end.getTime()) await deps.recurring.update(userId, payload.recurring.id, { isActive: false })
+  else await deps.recurring.update(userId, payload.recurring.id, { nextRunDate: next })
+}
 
 const recurringDue: Handler<RecurringDuePayload> = {
   async apply(deps, userId, payload, input) {
@@ -546,15 +572,15 @@ const recurringDue: Handler<RecurringDuePayload> = {
       recurringTransactionId: r.id,
       recurringOccurrenceDate: new Date(payload.due),
     })
-    await deps.recurring.update(userId, r.id, { nextRunDate: nextAfter(payload) })
+    await moveOn(deps, userId, payload)
     return { transactionId: created.id, payload: { ...payload, paid: { amount, date: created.transactionDate.toISOString() } } }
   },
   async undo(deps, userId, payload, transactionId) {
     if (transactionId) await deps.transactions.delete(userId, transactionId)
-    await deps.recurring.update(userId, payload.recurring.id, { nextRunDate: new Date(payload.due) })
+    await deps.recurring.update(userId, payload.recurring.id, { nextRunDate: new Date(payload.due), isActive: true })
   },
   async discard(deps, userId, payload) {
-    await deps.recurring.update(userId, payload.recurring.id, { nextRunDate: nextAfter(payload) })
+    await moveOn(deps, userId, payload)
   },
 }
 

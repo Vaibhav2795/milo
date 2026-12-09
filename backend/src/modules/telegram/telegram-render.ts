@@ -197,7 +197,8 @@ function describe(view: DraftView): string[] {
     }
     case "CREATE_RECURRING": {
       const r = p.recurring as RecurringFields
-      return [`Repeats ${r.frequency.toLowerCase()} · ${r.merchant ?? "?"} · ${r.amount ? signed(r.type, r.amount) : "?"} · from ${day(r.startDate)}`]
+      const ends = r.endDate ? ` · until ${day(r.endDate)}` : ""
+      return [`Repeats ${r.frequency.toLowerCase()} · ${r.merchant ?? "?"} · ${r.amount ? signed(r.type, r.amount) : "?"} · from ${day(r.startDate)}${ends}`]
     }
     case "UPDATE_RECURRING": {
       const candidates = p.candidates as RecurringSummary[]
@@ -293,7 +294,8 @@ function transactionLine(t: Pick<TransactionSummary, "type" | "amount" | "mercha
 
 function recurringLine(r: RecurringSummary): string {
   const paused = r.isActive ? "" : " (paused)"
-  return `${r.merchant ?? "Payment"} · ${signed(r.type, r.amount)} · ${r.frequency.toLowerCase()} · next ${day(r.nextRunDate)}${paused}`
+  const ends = r.endDate ? ` · ends ${day(r.endDate)}` : ""
+  return `${r.merchant ?? "Payment"} · ${signed(r.type, r.amount)} · ${r.frequency.toLowerCase()} · next ${day(r.nextRunDate)}${ends}${paused}`
 }
 
 function changeLine(changes: Partial<TransactionFields>): string {

@@ -35,6 +35,7 @@ import { quickBudget, quickCategory, quickParse, quickTopic, type QuickTopic } f
 import { parseSlash, SLASH_HELP, type Period, type SlashCommand } from "./slash.js"
 import type { PhotoInput, PhotoPayment } from "../vision/photo-reader.js"
 import { formatInr, replies } from "./replies.js"
+import { calculateNextRunDate } from "../recurring-transactions/recurring-transaction.schedule.js"
 import { withAiContext } from "../usage/ai-usage.js"
 import type { Understanding } from "./understand.js"
 
@@ -482,6 +483,7 @@ export class Assistant {
     const named = r.category ? await this.deps.categories.byName(t.userId, r.category) : null
     const category = named ?? inferred
     const startDay = r.start ? start : middayUtc(dayInZone(start, await this.deps.timeZone(t.userId)))
+    const endDay = r.end ? middayUtc(r.end) : r.payments ? lastPayment(startDay, r.frequency, r.payments) : null
     const payload = {
       english: t.english,
       recurring: {
@@ -492,6 +494,7 @@ export class Assistant {
         category: category?.name ?? null,
         frequency: r.frequency,
         startDate: startDay.toISOString(),
+        endDate: endDay?.toISOString() ?? null,
       },
     }
     const clear = t.sure && merchant !== null && r.amount !== null && Number(r.amount) > 0 && Number(r.amount) <= AUTO_SAVE_LIMIT * 10
@@ -503,7 +506,7 @@ export class Assistant {
   /** Pausing and resuming one clear match is saved (with Undo); other changes and deletes ask. */
   private async changeRecurring(t: Turn, kind: "edit" | "delete", r: NonNullable<Understanding["recurring"]>): Promise<Reply> {
     const records = await this.deps.recurring.list(t.userId)
-    const pausing = kind === "edit" && r.active !== null && r.active !== undefined && !r.amount && !r.start
+    const pausing = kind === "edit" && r.active !== null && r.active !== undefined && !r.amount && !r.start && !r.end && !r.payments
     const pool = pausing ? records.filter((record) => record.isActive !== r.active) : records
     const candidates = matchRecurring(pool, r.name).map(summarizeRecurring)
     if (candidates.length === 0) {
@@ -514,10 +517,18 @@ export class Assistant {
       return this.proposeOne(t, "DELETE_RECURRING", { english: t.english, candidates }, "delete", candidates.length)
     }
 
+    // "12 EMIs left": counted from the next payment, so only for one clear match.
+    const only = candidates.length === 1 ? candidates[0]! : null
+    const end = r.end
+      ? middayUtc(r.end)
+      : r.payments && only
+        ? lastPayment(r.start ? middayUtc(r.start) : new Date(only.nextRunDate), only.frequency, r.payments)
+        : null
     const changes = {
       ...(r.amount && { amount: r.amount }),
       ...(r.active !== null && r.active !== undefined && { isActive: r.active }),
       ...(r.start && { nextRunDate: middayUtc(r.start).toISOString() }),
+      ...(end && { endDate: end.toISOString() }),
     }
     const payload = { english: t.english, candidates, changes }
     if (pausing && t.sure && candidates.length === 1) {
@@ -597,8 +608,17 @@ export class Assistant {
         return this.listed(t, "goals", { type: "goals", items })
       }
       case "recurring": {
-        const items = (await this.deps.recurring.list(t.userId)).map(summarizeRecurring)
-        return this.listed(t, "recurring", { type: "recurring", items })
+        const records = await this.deps.recurring.list(t.userId)
+        if (!q.merchant) return this.listed(t, "recurring", { type: "recurring", items: records.map(summarizeRecurring) })
+        // "When will my car EMI complete?": that one, with when it ends.
+        const named = matchRecurring(records, q.merchant)
+        if (named.length === 0) {
+          return this.say(t, replies.notFound(t.language, `a repeating payment called “${q.merchant}”`))
+        }
+        const items = named.map(summarizeRecurring)
+        if (named.length > 1) return this.listed(t, "recurring", { type: "recurring", items })
+        const content = await this.whenItEnds(t, named[0]!)
+        return { language: t.language, content, parts: [{ type: "recurring", items }], route: t.route }
       }
       case "rules": {
         const items = (await this.deps.rules.list(t.userId)).map(summarizeRule)
@@ -881,6 +901,17 @@ export class Assistant {
     return { language, content, parts: [{ type: "drafts", draftIds: views.map((view) => view.id) }], route: "quick" }
   }
 
+  /** When one repeating payment ends: its last date, how many are left and how much. */
+  private async whenItEnds(t: Turn, record: RecurringRecord): Promise<string> {
+    const name = record.merchant ?? record.category?.name ?? "It"
+    if (!record.endDate) return replies.recurringNoEnd(t.language, name)
+    const timeZone = await this.deps.timeZone(t.userId)
+    const last = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone }).format(record.endDate)
+    if (!record.isActive && record.nextRunDate.getTime() >= record.endDate.getTime()) return replies.recurringEnded(t.language, name, last)
+    const left = paymentsBetween(record.nextRunDate, record.endDate, record.frequency)
+    return replies.recurringEnds(t.language, name, last, left, formatInr(Number(record.amount.toString()) * left))
+  }
+
   private async shortDay(userId: string, date: Date): Promise<string> {
     const timeZone = await this.deps.timeZone(userId)
     return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone }).format(date)
@@ -986,6 +1017,20 @@ export class Assistant {
     if (action === "edit") return replies.confirmEdit(t.language)
     return replies.checkThis(t.language, 1)
   }
+}
+
+/** The date of the last of `count` payments, the first on `first`. */
+export function lastPayment(first: Date, frequency: RecurringRecord["frequency"], count: number): Date {
+  let date = first
+  for (let i = 1; i < count; i++) date = calculateNextRunDate(date, frequency)
+  return date
+}
+
+/** Payments from `next` up to and including `end`. */
+export function paymentsBetween(next: Date, end: Date, frequency: RecurringRecord["frequency"]): number {
+  let count = 0
+  for (let date = next; date.getTime() <= end.getTime() && count < 1200; date = calculateNextRunDate(date, frequency)) count++
+  return count
 }
 
 function matchRecurring(records: RecurringRecord[], name: string | null): RecurringRecord[] {

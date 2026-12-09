@@ -129,11 +129,13 @@ export function goalLine(goal: GoalSummary): Props {
 
 export function recurringLine(item: RecurringSummary): Props {
   const detail = item.isActive ? `next ${formatTransactionDate(item.nextRunDate)}` : "Paused"
+  // An EMI says when it's done: "ends Nov 2029".
+  const ends = item.endDate ? ` · ends ${formatMonthYear(item.endDate)}` : ""
   return {
     icon: transactionGlyph(item.type, item.category),
     tone: transactionTone(item.type, item.category),
     title: item.merchant ?? "Repeating payment",
-    subtitle: `${FREQUENCY[item.frequency]} · ${detail}`,
+    subtitle: `${FREQUENCY[item.frequency]} · ${detail}${ends}`,
     // Not spent yet: just the amount. It becomes a transaction (with its sign) once paid.
     value: formatInr(item.amount),
     valueColor: item.isActive ? undefined : "var(--color-muted)",

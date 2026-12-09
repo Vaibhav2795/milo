@@ -70,6 +70,8 @@ export type RecurringRecord = {
   merchant: string | null
   frequency: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY"
   nextRunDate: Date
+  /** The last payment's date (an EMI's final instalment), or none. */
+  endDate?: Date | null
   isActive: boolean
   category: { id: string; name: string } | null
 }
@@ -156,11 +158,12 @@ export interface AssistantDeps {
       frequency: RecurringRecord["frequency"]
       startDate: Date
       nextRunDate: Date
+      endDate?: Date | null
     }): Promise<RecurringRecord>
     update(
       userId: string,
       id: string,
-      input: { amount?: string; isActive?: boolean; nextRunDate?: Date },
+      input: { amount?: string; isActive?: boolean; nextRunDate?: Date; endDate?: Date | null },
     ): Promise<RecurringRecord | null>
     delete(userId: string, id: string): Promise<boolean>
   }
