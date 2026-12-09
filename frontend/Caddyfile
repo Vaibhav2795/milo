@@ -3,7 +3,7 @@
 # cookie is first-party and needs no CORS.
 #
 # Set API_UPSTREAM on this service to the backend's private address and port,
-# for example http://milo.railway.internal:8080
+# for example http://milo-api.railway.internal:8080 (Railway: reference the backend's RAILWAY_PRIVATE_DOMAIN).
 # Locally, `npm run dev` proxies /api through Vite instead (vite.config.ts).
 #
 # Railpack renders this file as a Go template: keep double braces out of it.
@@ -29,7 +29,15 @@
 	}
 
 	handle /api/* {
-		reverse_proxy {$API_UPSTREAM:http://milo.railway.internal:8080}
+		# A request that has already passed through here means API_UPSTREAM points
+		# back at this web app: say so, instead of looping until headers overflow (431).
+		@looped header X-Milo-Proxy 1
+		respond @looped "API_UPSTREAM points back at the web app. Set it to the backend's private address, e.g. http://milo-api.railway.internal:8080" 508
+
+		# No default on purpose: unset, Caddy refuses to start and the deploy log says why.
+		reverse_proxy {$API_UPSTREAM} {
+			header_up X-Milo-Proxy 1
+		}
 	}
 
 	handle {
