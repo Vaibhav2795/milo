@@ -260,6 +260,35 @@ button:not(:disabled):active,
 .modal-scrim {
   position: absolute;
   inset: 0;
+  /* Dim and blur: the page recedes behind the modal. Fades with the scrim. */
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .modal-scrim {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--scrim-solid);
+  }
+}
+
+/* Autofill keeps the field's own colours: no pale yellow or blue box.
+   The browser's tint is held off by an endless transition; the text stays ours. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-foreground);
+  caret-color: var(--color-foreground);
+  transition:
+    background-color 100000s ease-out 0s,
+    color 100000s ease-out 0s;
+}
+
+input:autofill {
+  background-image: none;
 }
 
 .modal-panel {
@@ -437,6 +466,25 @@ html,
 body {
   overflow: hidden;
   overscroll-behavior: none;
+}
+
+/* The signed-out homepage is a normal page: it scrolls, except under the login modal.
+   Only html scrolls. If body were a scroll box too, sticky things (the nav, the
+   story's phone) would stick to a box that never moves. */
+html:has(.home) {
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+}
+
+html:has(.home) body {
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+
+html:has(.home .modal[open]),
+html:has(.home .modal[open]) body {
+  overflow: hidden;
 }
 
 /* Room for the notch above the bar, and for the bar above the conversation. */
@@ -1703,67 +1751,6 @@ button.detail-row:hover {
   outline-offset: 1px;
 }
 
-/* ---------- Settings drawer: slides in from the right ---------- */
-.drawer {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  overflow: hidden;
-  overscroll-behavior: contain;
-  z-index: 50;
-}
-.drawer:not([open]) {
-  display: none;
-}
-.drawer::backdrop {
-  background: transparent;
-}
-.drawer-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--scrim);
-}
-.drawer-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(100%, 30rem);
-  display: flex;
-  flex-direction: column;
-  background: var(--color-background);
-  box-shadow: var(--shadow-modal);
-}
-.drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: calc(0.5rem + env(safe-area-inset-top)) 0.75rem 0.5rem 1rem;
-}
-.drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.25rem 0.75rem calc(1.5rem + env(safe-area-inset-bottom));
-}
-@media (min-width: 640px) {
-  .drawer-panel {
-    border-left: 1px solid var(--color-border);
-  }
-  .drawer-body {
-    padding-inline: 1rem;
-  }
-}
-
 /* The account button: the initial, and the way into Settings. */
 .account-button {
   transition: background-color 120ms ease-out, transform 100ms ease-out;
@@ -1821,13 +1808,6 @@ button.detail-row:hover {
 .sign-out:active {
   transform: scale(0.99);
 }
-.drawer-done {
-  color: var(--color-accent);
-  font-size: var(--text-title-sm);
-}
-.drawer-done:hover {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
-}
 
 /* ---------- Word suggestions on the message box ---------- */
 .word-row {
@@ -1869,23 +1849,11 @@ button.detail-row:hover {
 }
 
 /* ---------- Phones: icons in place of words ---------- */
-.done-icon,
 .selected-icon,
 .row-action-icon {
   display: none;
 }
 @media (max-width: 639px) {
-  .drawer-done {
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--color-foreground);
-    background: var(--color-primary-soft);
-  }
-  .drawer-done .done-word,
   .theme-option .theme-word,
   .option-state .state-word {
     position: absolute;
@@ -1895,7 +1863,6 @@ button.detail-row:hover {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .done-icon,
   .selected-icon,
   .row-action-icon {
     display: block;
@@ -2161,138 +2128,36 @@ button.detail-row:hover {
   outline-offset: 4px;
 }
 
-/* ---------- Sign-in page ---------- */
-/* Phones read top to bottom: what Milo is, the form, then an example.
-   Wide screens put the story on the left and keep the form beside it. */
+/* ---------- Sign-in form (in the homepage's modal) ---------- */
 
-.auth-page {
-  --auth-ease: cubic-bezier(0.2, 0.9, 0.25, 1); /* fast start, settles without overshoot */
-  position: relative;
-  isolation: isolate;
-  min-height: 100dvh;
-  background: var(--color-background);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "panel" "showcase";
-  gap: 2rem;
-  padding: 2.5rem 1.25rem 3rem;
-  justify-content: center;
-  align-content: start;
+.auth-form-root,
+.home {
+  --auth-ease: cubic-bezier(0.23, 1, 0.32, 1); /* strong ease-out (Emil Kowalski): fast start, long settle */
 }
 
-/* A soft light from the corners, fixed so it always fills the screen. */
-.auth-page::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(60rem 40rem at 0% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 70%),
-    radial-gradient(50rem 40rem at 100% 100%, color-mix(in srgb, var(--color-ai) 6%, transparent), transparent 70%);
-}
-
-@media (min-width: 960px) {
-  .auth-page {
-    grid-template-columns: minmax(0, 30rem) 25rem;
-    grid-template-areas: "intro panel" "showcase panel";
-    grid-template-rows: auto auto;
-    column-gap: clamp(3rem, 7vw, 6.5rem);
-    row-gap: 2.5rem;
-    align-content: center;
-    align-items: start;
-    padding: 4rem 2.5rem;
-  }
-}
-
-/* Big screens: a little larger, still one centred block. */
-@media (min-width: 1440px) {
-  .auth-page {
-    grid-template-columns: minmax(0, 34rem) 26rem;
-    column-gap: 8rem;
-  }
-
-  .auth-page .auth-intro,
-  .auth-page .auth-showcase {
-    max-width: 34rem;
-  }
-
-  .auth-page .auth-panel {
-    max-width: 26rem;
-  }
-}
-
-/* The page arrives: story first, then the form a beat later. */
-.auth-enter {
-  animation: auth-rise 560ms var(--auth-ease) both;
-}
-
-.auth-panel.auth-enter {
-  animation-delay: 90ms;
-}
-
-@keyframes auth-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-.auth-intro {
-  grid-area: intro;
-  max-width: 30rem;
-  width: 100%;
-  justify-self: center;
-}
-
-.auth-brand {
+/* The modal's top row: brand and a close button. On phones it is also the grab zone. */
+.auth-modal-header {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-title-sm);
-  color: var(--color-foreground);
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
 }
 
-.auth-headline {
-  margin-top: 1.5rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.875rem, 1.2rem + 2.4vw, 2.75rem);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  color: var(--color-foreground);
-  text-wrap: balance;
-}
-
-.auth-lede {
-  margin-top: 0.875rem;
-  font-size: 1rem;
-  line-height: 1.55;
+.auth-modal-close {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-right: -0.375rem;
+  border-radius: 999px;
   color: var(--color-muted);
-  text-wrap: pretty;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
 }
 
-/* The form: the one raised surface on the page. */
-.auth-panel {
-  grid-area: panel;
-  align-self: center;
-  justify-self: center;
-  width: 100%;
-  max-width: 25rem;
-  padding: 1.5rem;
-  border-radius: 1.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, white 4%, transparent) inset,
-    0 24px 60px -24px rgba(0, 0, 0, 0.35);
-}
-
-@media (min-width: 640px) {
-  .auth-panel {
-    padding: 2rem;
+@media (hover: hover) {
+  .auth-modal-close:hover {
+    background: var(--color-primary-soft);
+    color: var(--color-foreground);
   }
 }
 
@@ -2607,13 +2472,8 @@ button.detail-row:hover {
   }
 }
 
-/* The example: Milo shown working, not described. */
-.auth-showcase {
-  grid-area: showcase;
-  max-width: 30rem;
-  width: 100%;
-  justify-self: center;
-}
+
+/* ---------- Example chat (homepage hero) ---------- */
 
 .auth-chat {
   display: flex;
@@ -2742,69 +2602,596 @@ button.detail-row:hover {
   font-weight: 600;
 }
 
-.auth-features {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.5rem;
+
+/* ---------- Homepage (signed out) ---------- */
+
+.home {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-foreground);
 }
 
-@media (min-width: 640px) {
-  .auth-features {
-    grid-template-columns: repeat(3, 1fr);
+/* A soft light from the top corners, fixed so it always fills the screen. */
+.home::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(56rem 36rem at 0% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 70%),
+    radial-gradient(48rem 36rem at 100% 10%, color-mix(in srgb, var(--color-ai) 7%, transparent), transparent 70%);
+}
+
+/* Anchored sections stop below the sticky nav. */
+.home :target,
+.home section[id] {
+  scroll-margin-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.home) {
+    scroll-behavior: smooth;
   }
 }
 
-.auth-features li {
+/* Nav: clear at the top, a frosted bar once content scrolls under it. */
+.home-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 240ms ease-out,
+    border-color 240ms ease-out,
+    backdrop-filter 240ms ease-out;
+}
+
+.home-nav[data-scrolled] {
+  background: color-mix(in srgb, var(--color-background) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border-bottom-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.home-nav-inner {
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  font-size: var(--text-ui);
-  line-height: 1.4;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.875rem 1.25rem;
 }
 
-@media (min-width: 640px) {
-  .auth-features li {
-    flex-direction: column;
-    gap: 0.625rem;
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  color: var(--color-foreground);
+}
+
+.home-brand img {
+  border-radius: 0.625rem;
+  object-fit: cover;
+}
+
+.home-brand-sm {
+  font-size: var(--text-title-sm);
+}
+
+.home-brand-sm img {
+  border-radius: 0.5rem;
+}
+
+.home-nav-links {
+  display: none;
+  gap: 0.25rem;
+  margin-left: 1rem;
+}
+
+.home-nav-links a {
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: color 160ms ease-out, background-color 160ms ease-out;
+}
+
+@media (hover: hover) {
+  .home-nav-links a:hover {
+    color: var(--color-foreground);
+    background: color-mix(in srgb, var(--color-primary-soft) 70%, transparent);
   }
 }
 
-.auth-features li > span:last-child {
+@media (min-width: 860px) {
+  .home-nav-links {
+    display: flex;
+  }
+}
+
+.home-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* Buttons: pressed state shows on press (global :active scale), never on release. */
+.home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+
+.home-btn-sm {
+  min-height: 2.25rem;
+  padding: 0 1rem;
+}
+
+.home-btn-lg {
+  min-height: 3.125rem;
+  padding: 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.home-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+}
+
+.home-btn-secondary {
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+}
+
+.home-btn-quiet {
+  color: var(--color-foreground);
+}
+
+@media (hover: hover) {
+  .home-btn-primary:hover {
+    background: var(--color-primary-dark);
+  }
+
+  .home-btn-secondary:hover,
+  .home-btn-quiet:hover {
+    background: var(--color-primary-soft);
+  }
+}
+
+/* Hero */
+.home-hero {
+  display: grid;
+  gap: 3rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+@media (min-width: 960px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 4rem;
+    /* Fills a laptop screen; a very tall window doesn't stretch it into a void. */
+    min-height: min(calc(100dvh - 4.25rem), 52rem);
+    padding: 3rem 2rem 5rem;
+  }
+}
+
+.home-eyebrow {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.home-display {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.375rem, 1.4rem + 4vw, 4.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.home-lede {
+  margin-top: 1.25rem;
+  max-width: 34rem;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+  line-height: 1.55;
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.home-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+@media (max-width: 479px) {
+  .home-hero-actions .home-btn {
+    flex: 1 1 100%;
+  }
+}
+
+.home-hero-note {
+  margin-top: 1rem;
+  font-size: var(--text-ui);
+  color: var(--color-subtle);
+}
+
+/* The demo: a little window onto a Milo chat. */
+.home-hero-demo {
+  justify-self: center;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.home-device {
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  border: 1px solid var(--color-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 5%, transparent) inset,
+    0 40px 80px -32px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.home-device-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-device-bar img {
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.home-device-bar span {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  line-height: 1.25;
 }
 
-.auth-feature-icon {
+.home-device-bar strong {
+  font-size: var(--text-title-sm);
+  font-weight: 600;
+}
+
+.home-device-bar small {
+  font-size: var(--text-2xs);
+  color: var(--color-subtle);
+}
+
+.home-device .auth-chat {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 1.5rem 1.25rem 1.75rem;
+}
+
+/* The hero arrives in a short cascade, once, on load. */
+.home-rise {
+  animation: home-rise 640ms var(--auth-ease) both;
+}
+
+.home-hero-copy > .home-rise:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.home-hero-copy > .home-rise:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.home-hero-copy > .home-rise:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.home-hero-copy > .home-rise:nth-child(5) {
+  animation-delay: 220ms;
+}
+
+.home-hero-demo.home-rise {
+  animation-delay: 160ms;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Sections */
+.home-section {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.25rem;
+}
+
+@media (min-width: 960px) {
+  .home-section {
+    padding: 6rem 2rem;
+  }
+}
+
+.home-section-heading {
+  max-width: 40rem;
+  margin-bottom: 2.5rem;
+}
+
+.home-title {
+  margin-top: 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.home-section-heading .home-lede {
+  margin-top: 1rem;
+}
+
+/* Things rise into place the first time they scroll into view. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms ease-out,
+    transform 760ms var(--auth-ease);
+}
+
+.reveal[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Features */
+.home-features {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .home-features {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .home-features {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.home-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  border: 1px solid var(--color-border);
+}
+
+.home-feature-icon {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.875rem;
   background: var(--color-primary-soft);
   color: var(--color-foreground);
 }
 
-.auth-features strong {
-  font-weight: 600;
-  color: var(--color-foreground);
+/* Languages */
+.home-language-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
 }
 
-.auth-features li > span:last-child > span {
+.home-language-list li {
+  padding: 0.625rem 1.125rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+/* FAQ */
+.home-faq {
+  display: flex;
+  flex-direction: column;
+  max-width: 48rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.home-question {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.home-question summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.home-question summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-question-chevron {
+  flex: none;
+  color: var(--color-subtle);
+  transition: transform 280ms var(--auth-ease);
+}
+
+.home-question[open] .home-question-chevron {
+  transform: rotate(180deg);
+}
+
+.home-question p {
+  padding-bottom: 1.25rem;
+  max-width: 42rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
   color: var(--color-muted);
 }
 
+/* Answers open smoothly where the browser can animate details. */
+@supports selector(::details-content) {
+  .home-question::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 320ms var(--auth-ease),
+      opacity 220ms ease-out,
+      content-visibility 320ms allow-discrete;
+  }
+
+  .home-question[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  .home {
+    interpolate-size: allow-keywords;
+  }
+}
+
+/* Closing call to action */
+.home-cta {
+  max-width: 72rem;
+  margin: 0 auto 4rem;
+  padding: 4rem 1.5rem;
+  border-radius: 2rem;
+  text-align: center;
+  background:
+    radial-gradient(40rem 20rem at 50% 0%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%),
+    var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+@media (min-width: 1200px) {
+  .home-cta {
+    margin-bottom: 6rem;
+  }
+}
+
+@media (max-width: 1199px) {
+  .home-cta {
+    margin-left: 1.25rem;
+    margin-right: 1.25rem;
+  }
+}
+
+.home-cta-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.home-cta p {
+  margin: 0.75rem auto 1.75rem;
+  max-width: 28rem;
+  color: var(--color-muted);
+}
+
+/* Footer */
+.home-footer {
+  border-top: 1px solid var(--color-border);
+}
+
+.home-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
+  font-size: var(--text-ui);
+  color: var(--color-subtle);
+}
+
+.home-footer-link {
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .home-footer-link:hover {
+    color: var(--color-foreground);
+  }
+}
+
+.home-footer-theme {
+  margin-left: auto;
+}
+
+/* ---------- Motion, transparency and contrast preferences ---------- */
+
 @media (prefers-reduced-motion: reduce) {
-  .auth-enter,
-  .auth-swap {
+  .auth-swap,
+  .home-rise {
     animation: auth-fade 200ms ease-out both;
     animation-delay: 0ms;
   }
 
+  .reveal {
+    transform: none;
+    transition: opacity 200ms ease-out;
+  }
+
   .auth-segmented-thumb,
   .auth-collapse,
-  .auth-check-tick {
+  .auth-check-tick,
+  .home-question-chevron {
     transition: opacity 200ms ease-out;
   }
 
@@ -2832,6 +3219,14 @@ button.detail-row:hover {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .home-nav[data-scrolled] {
+    background: var(--color-background);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .home-device,
+  .home-feature,
   .auth-chat {
     background: var(--color-surface);
     backdrop-filter: none;
@@ -2840,12 +3235,465 @@ button.detail-row:hover {
 }
 
 @media (prefers-contrast: more) {
-  .auth-page::before {
+  .home::before {
     display: none;
   }
 
   .auth-segmented,
-  .auth-feature-icon {
+  .home-feature-icon {
     border: 1px solid var(--color-border);
+  }
+}
+
+/* ---------- Settings: a page of its own ---------- */
+
+.settings-screen {
+  background: var(--color-background);
+  animation: settings-screen-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* It comes in from the right, where the account button sits. */
+@keyframes settings-screen-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.settings-screen-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0.5rem;
+  background: color-mix(in srgb, var(--color-background) 80%, transparent);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+}
+
+.settings-screen-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 2.75rem;
+  padding: 0 0.625rem 0 0.25rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+.settings-screen-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-foreground);
+}
+
+.settings-screen-body {
+  padding: 0.5rem 1rem calc(2rem + env(safe-area-inset-bottom));
+}
+
+/* Wider screens: one readable column, the header aligned with it. */
+@media (min-width: 640px) {
+  .settings-screen-header {
+    padding-inline: max(1rem, calc((100% - 44rem) / 2));
+  }
+
+  .settings-screen-body {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-screen {
+    animation: auth-fade 200ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .settings-screen-header {
+    background: var(--color-background);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* ---------- Homepage: example screens ---------- */
+
+.home-gallery {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 760px) {
+  .home-gallery {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.home-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.home-shot:nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.home-shot:nth-child(3) {
+  transition-delay: 160ms;
+}
+
+.home-shot-screen {
+  display: flex;
+  align-items: center;
+  min-height: 16.5rem;
+  margin-bottom: 0.875rem;
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background:
+    radial-gradient(24rem 14rem at 50% 0%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%),
+    var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.35);
+}
+
+.home-shot h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.home-shot p {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.shot-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.shot-sent {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 0.625rem 0.875rem;
+  border-radius: 1.125rem 1.125rem 0.375rem 1.125rem;
+  background: var(--color-bubble);
+  font-size: var(--text-ui);
+  line-height: 1.4;
+}
+
+.shot-sms {
+  font-size: var(--text-2xs);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.shot-card {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+}
+
+.shot-card-title {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+
+.shot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: var(--text-ui);
+}
+
+.shot-row strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shot-merchant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.shot-dot {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.625rem;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+.shot-dot[data-tint="blue"] {
+  background: var(--tint-blue);
+  color: var(--ink-blue);
+}
+
+.shot-dot[data-tint="amber"] {
+  background: var(--tint-amber);
+  color: var(--ink-amber);
+}
+
+.shot-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  font-size: var(--text-2xs);
+  color: var(--color-subtle);
+}
+
+.shot-tag-blue {
+  background: var(--tint-blue);
+  color: var(--ink-blue);
+}
+
+.shot-budgets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.shot-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.shot-budget-amount {
+  color: var(--color-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.shot-budget-amount strong {
+  color: var(--color-foreground);
+}
+
+.shot-meter {
+  display: block;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  overflow: hidden;
+}
+
+.shot-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-meter);
+}
+
+.shot-meter[data-warn] > span {
+  background: var(--color-warning);
+}
+
+.shot-question {
+  margin-top: 0.625rem;
+  font-size: var(--text-ui);
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.shot-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+.shot-action {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+
+.shot-action-primary {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-on-accent);
+}
+
+/* ---------- Homepage: How it works, told by scrolling ---------- */
+/* The phone stays put while the steps pass; each step plays its exchange.
+   Phones: the phone pins under the nav, the steps scroll beneath it.
+   Wide screens: steps on the left, the phone pinned on the right. */
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "device" "steps";
+}
+
+@media (min-width: 960px) {
+  .story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    grid-template-areas: "steps device";
+    column-gap: 4rem;
+  }
+}
+
+.story-steps {
+  grid-area: steps;
+}
+
+.story-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 60vh;
+  padding-bottom: 22vh;
+  opacity: 0.32;
+  transition: opacity 300ms var(--auth-ease);
+}
+
+.story-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+@media (min-width: 960px) {
+  .story-step {
+    justify-content: center;
+    min-height: 80vh;
+    padding-bottom: 0;
+  }
+}
+
+/* State indication: the step being read is the one at full strength. */
+.story-step[data-active] {
+  opacity: 1;
+}
+
+.story-step-number {
+  font-size: var(--text-ui);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+.story-step h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.625rem, 1.1rem + 2vw, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.story-step p {
+  max-width: 28rem;
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+
+.story-device-wrap {
+  grid-area: device;
+  position: sticky;
+  top: 4.75rem;
+  z-index: 5;
+  align-self: start;
+  width: 100%;
+  max-width: 26rem;
+  justify-self: center;
+}
+
+@media (min-width: 960px) {
+  .story-device-wrap {
+    top: calc(50vh - 17rem);
+  }
+}
+
+/* Opaque on phones: the steps scroll underneath it. */
+.story-device {
+  background: var(--color-surface);
+}
+
+.story-screen {
+  position: relative;
+  height: 12.5rem;
+  overflow: hidden;
+  /* Older messages fade as they scroll off the top, like a real chat. */
+  mask-image: linear-gradient(to bottom, transparent, black 2.5rem);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 2.5rem);
+}
+
+@media (min-width: 960px) {
+  .story-screen {
+    height: 26rem;
+  }
+}
+
+.story-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  /* Moving on screen: the conversation scrolls up as each message lands. */
+  transition: transform 500ms var(--auth-ease);
+}
+
+.story-sms {
+  font-size: var(--text-ui);
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+/* Phones keep the pinned phone short, so the step being read has room below it. */
+.story-composer {
+  display: none;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 960px) {
+  .story-composer {
+    display: block;
+  }
+}
+
+.story-composer span {
+  display: block;
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-ui);
+  color: var(--color-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-list {
+    transition: none;
   }
 }

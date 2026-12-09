@@ -1,5 +1,5 @@
+import { useEffect } from "react"
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
-import { Drawer } from "./components/Drawer"
 import { ToastProvider } from "./components/Toast"
 import { TopBar } from "./components/TopBar"
 import { pagePath } from "./lib/routes"
@@ -20,17 +20,20 @@ export default function App() {
 
   function closeSettings() {
     // Opened from the account button: step back. Opened from a link: go to the chat.
-    if ((location.state as { drawer?: boolean } | null)?.drawer) navigate(-1)
+    if ((location.state as { fromApp?: boolean } | null)?.fromApp) navigate(-1)
     else navigate(pagePath.chat, { replace: true })
   }
 
   return (
     <ToastProvider>
       <div className="app-shell relative flex flex-col overflow-hidden" style={{ background: "var(--color-background)" }}>
-        <TopBar back={onAdmin} />
+        {!settingsOpen && <TopBar back={onAdmin} />}
         <Routes>
           <Route path={pagePath.chat} element={<ChatPage />} />
-          <Route path={pagePath.settings} element={<ChatPage />} />
+          <Route
+            path={pagePath.settings}
+            element={<SettingsScreen onBack={closeSettings} />}
+          />
           <Route
             path={pagePath.admin}
             element={
@@ -50,26 +53,40 @@ export default function App() {
           {/* Old dashboard links (/transactions, /budgets, …) land in the chat. */}
           <Route path="*" element={<Navigate to={pagePath.chat} replace />} />
         </Routes>
-        <Drawer open={settingsOpen} onRequestClose={closeSettings} label="Settings">
-          <header className="drawer-header">
-            <h1
-              className="font-bold text-foreground"
-              style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-title)", letterSpacing: "var(--tracking-display)" }}
-            >
-              Settings
-            </h1>
-            <button type="button" onClick={closeSettings} className="drawer-done rounded-full px-3 py-1.5 font-semibold">
-              <span className="done-word">Done</span>
-              <svg className="done-icon" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-              </svg>
-            </button>
-          </header>
-          <div className="drawer-body">
-            <SettingsPage />
-          </div>
-        </Drawer>
       </div>
     </ToastProvider>
+  )
+}
+
+/** Settings, a page of its own: a back button, a title, and the settings. */
+function SettingsScreen({ onBack }: { onBack: () => void }) {
+  // Escape goes back to the chat, unless a dialog inside Settings is open (it closes first).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      if (document.querySelector("dialog[open]")) return
+      onBack()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [onBack])
+
+  return (
+    <main className="settings-screen flex-1 overflow-y-auto" aria-labelledby="settings-title">
+      <header className="settings-screen-header">
+        <button type="button" onClick={onBack} className="settings-screen-back" aria-label="Back to chat">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Chat
+        </button>
+        <h1 id="settings-title" className="settings-screen-title">
+          Settings
+        </h1>
+      </header>
+      <div className="settings-screen-body">
+        <SettingsPage />
+      </div>
+    </main>
   )
 }

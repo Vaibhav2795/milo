@@ -56,7 +56,7 @@ const AccountButton: FC = () => {
   return (
     <Link
       to={pagePath.settings}
-      state={{ drawer: true }}
+      state={{ fromApp: true }}
       aria-label="Settings"
       title={user?.name?.trim() || email}
       className="avatar account-button flex items-center justify-center rounded-full font-semibold"

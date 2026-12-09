@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "../lib/apiClient"
-import { AuthPage } from "./AuthPage"
+import { AuthForm } from "./AuthForm"
 
 const login = vi.fn()
 const register = vi.fn()
@@ -26,7 +26,7 @@ vi.mock("./useAuth", () => ({
   }),
 }))
 
-describe("Auth page", () => {
+describe("Auth form", () => {
   afterEach(() => cleanup())
 
   beforeEach(() => {
@@ -37,7 +37,7 @@ describe("Auth page", () => {
   })
 
   it("renders login fields and switches to signup and back", async () => {
-    render(<AuthPage />)
+    render(<AuthForm />)
     expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy()
     expect(screen.getByLabelText("Email")).toBeTruthy()
     expect(screen.getByLabelText("Password")).toBeTruthy()
@@ -50,7 +50,7 @@ describe("Auth page", () => {
   })
 
   it("rejects an invalid email and mismatched passwords without calling auth", async () => {
-    render(<AuthPage />)
+    render(<AuthForm />)
     await userEvent.type(screen.getByLabelText("Email"), "not-an-email")
     await userEvent.type(screen.getByLabelText("Password"), "password123")
     await userEvent.click(screen.getByRole("button", { name: "Continue" }))
@@ -71,7 +71,7 @@ describe("Auth page", () => {
   it("shows login and signup errors from the backend", async () => {
     login.mockRejectedValue(new ApiError("Invalid email or password.", 401))
     register.mockRejectedValue(new ApiError("An account with this email already exists.", 409))
-    render(<AuthPage />)
+    render(<AuthForm />)
     await userEvent.type(screen.getByLabelText("Email"), "vaibhav@example.com")
     await userEvent.type(screen.getByLabelText("Password"), "password123")
     await userEvent.click(screen.getByRole("button", { name: "Continue" }))
@@ -86,7 +86,7 @@ describe("Auth page", () => {
   })
 
   it("starts Google sign-in through the backend redirect", async () => {
-    render(<AuthPage />)
+    render(<AuthForm />)
     await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }))
     expect(startGoogleLogin).toHaveBeenCalledOnce()
     expect(startGoogleLogin.mock.calls[0]).toEqual([])
@@ -94,13 +94,13 @@ describe("Auth page", () => {
 
   it("hides Google sign-in when the server doesn't offer it", async () => {
     getAuthProviders.mockResolvedValue({ google: false })
-    render(<AuthPage />)
+    render(<AuthForm />)
     await waitFor(() => expect(getAuthProviders).toHaveBeenCalled())
     expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull()
   })
 
   it("marks the field an error is about", async () => {
-    render(<AuthPage />)
+    render(<AuthForm />)
     await userEvent.type(screen.getByLabelText("Email"), "nope")
     await userEvent.click(screen.getByRole("button", { name: "Continue" }))
     expect(screen.getByLabelText("Email").getAttribute("aria-invalid")).toBe("true")

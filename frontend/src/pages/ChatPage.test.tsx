@@ -133,7 +133,7 @@ describe("Web chat", () => {
     localStorage.clear()
   })
 
-  it("opens on the chat; the account button slides Settings over it, and Done closes it", async () => {
+  it("opens on the chat; the account button opens Settings as its own page, and back returns", async () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <App />
@@ -143,11 +143,25 @@ describe("Web chat", () => {
     expect(screen.queryByRole("navigation")).toBeNull()
     await userEvent.click(screen.getByRole("link", { name: /^Settings/ }))
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
-    // The chat stays underneath.
-    expect(screen.getByRole("heading", { name: "Hi, I'm Milo", hidden: true })).toBeTruthy()
+    // A page, not a panel over the chat.
+    expect(screen.queryByRole("heading", { name: "Hi, I'm Milo", hidden: true })).toBeNull()
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull()
     expect(screen.getByRole("radiogroup", { name: "Appearance" })).toBeTruthy()
-    await userEvent.click(screen.getByRole("button", { name: "Done" }))
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull())
+    await userEvent.click(screen.getByRole("button", { name: "Back to chat" }))
+    expect(await screen.findByRole("heading", { name: "Hi, I'm Milo" })).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull()
+  })
+
+  it("closes Settings with Escape", async () => {
+    render(
+      <MemoryRouter initialEntries={["/chat"]}>
+        <App />
+      </MemoryRouter>,
+    )
+    await userEvent.click(await screen.findByRole("link", { name: /^Settings/ }))
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
+    await userEvent.keyboard("{Escape}")
+    expect(await screen.findByRole("heading", { name: "Hi, I'm Milo" })).toBeTruthy()
   })
 
   it("sends old dashboard links to the chat", async () => {
@@ -159,7 +173,7 @@ describe("Web chat", () => {
     expect(await screen.findByRole("heading", { name: "Hi, I'm Milo" })).toBeTruthy()
   })
 
-  it("shows the existing auth flow instead of Chat when signed out", () => {
+  it("shows the homepage instead of Chat when signed out", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AuthGate>
@@ -167,8 +181,7 @@ describe("Web chat", () => {
         </AuthGate>
       </MemoryRouter>,
     )
-    expect(screen.getByLabelText("Email")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: "Log in" }).length).toBeGreaterThan(0)
     expect(screen.queryByText("Hi, I'm Milo")).toBeNull()
     expect(screen.queryByText(/connect existing telegram/i)).toBeNull()
     expect(screen.queryByText(/pending auth claim/i)).toBeNull()
