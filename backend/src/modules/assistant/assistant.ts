@@ -339,14 +339,19 @@ export class Assistant {
       const dates = target.date
         ? resolveQueryDates({ dateFrom: target.date, dateTo: target.date, timeZone, now: new Date() })
         : {}
-      const result = await this.deps.transactions.query({
+      const search = {
         userId: t.userId,
-        ...(target.merchant && { merchant: target.merchant }),
         ...(target.amount && { minAmount: target.amount, maxAmount: target.amount }),
         ...dates,
-        sortBy: "DATE_DESC",
+        sortBy: "DATE_DESC" as const,
         limit: latest ? 1 : 5,
-      })
+      }
+      let result = await this.deps.transactions.query({ ...search, ...(target.merchant && { merchant: target.merchant }) })
+      // "salary edit karna hai": no merchant called Salary, but a category is.
+      if (result.items.length === 0 && target.merchant) {
+        const category = await this.deps.categories.byName(t.userId, target.merchant)
+        if (category) result = await this.deps.transactions.query({ ...search, categoryId: category.id })
+      }
       candidates = result.items.map(summarizeTransaction)
     } catch (error) {
       if (error instanceof TransactionQueryError) candidates = []
@@ -355,14 +360,23 @@ export class Assistant {
 
     if (candidates.length === 0) return this.say(t, replies.noMatch(t.language))
 
+    const changes = u.kind === "delete" ? {} : await this.transactionChanges(t.userId, u.changes)
+
+    // An edit that doesn't say what to change: show the matches and ask. On the
+    // web each one opens to edit; on Telegram the next message says the change.
+    if (u.kind !== "delete" && Object.keys(changes).length === 0) {
+      return {
+        language: t.language,
+        content: replies.whatToChange(t.language, t.message.channel),
+        parts: [{ type: "transactions", items: candidates, total: candidates.length, hasMore: false }],
+        route: t.route,
+      }
+    }
+
     const draft =
       u.kind === "delete"
         ? await this.drafts.propose(t.userId, "DELETE_TRANSACTION", { english: t.english, candidates })
-        : await this.drafts.propose(t.userId, "UPDATE_TRANSACTION", {
-            english: t.english,
-            candidates,
-            changes: await this.transactionChanges(t.userId, u.changes),
-          })
+        : await this.drafts.propose(t.userId, "UPDATE_TRANSACTION", { english: t.english, candidates, changes })
 
     return this.withDrafts(t, this.askLine(t, u.kind === "delete" ? "delete" : "edit", candidates.length), [draft])
   }

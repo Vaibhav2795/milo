@@ -23,6 +23,7 @@ const CATEGORIES: Record<string, { id: string; name: string }> = {
   food: { id: "cat-food", name: "Food" },
   shopping: { id: "cat-shopping", name: "Shopping" },
   other: { id: "cat-other", name: "Other" },
+  salary: { id: "cat-salary", name: "Salary" },
 }
 
 function categoryFor(merchant: string | null) {
@@ -118,7 +119,9 @@ function setup(understanding?: Partial<Understanding> | null) {
       delete: vi.fn(async (_userId, id) => transactions.delete(id)),
       query: vi.fn(async (input) => {
         const items = [...transactions.values()].filter(
-          (t) => !input.merchant || t.merchant?.toLowerCase().includes(input.merchant.toLowerCase()),
+          (t) =>
+            (!input.merchant || t.merchant?.toLowerCase().includes(input.merchant.toLowerCase())) &&
+            (!input.categoryId || t.category?.id === input.categoryId),
         )
         const offset = input.offset ?? 0
         const limited = items.slice(offset, offset + (input.limit ?? 10))
@@ -525,6 +528,66 @@ describe("Assistant.respond", () => {
     expect(done.status).toBe("CONFIRMED")
     expect(transactions.has(chosen)).toBe(false)
     expect(transactions.size).toBe(1)
+  })
+
+  describe("an edit that doesn't say what to change", () => {
+    const salary = (id: string, merchant: string, day: string): TransactionRecord => ({
+      id,
+      type: "INCOME",
+      amount: "152000",
+      merchant,
+      transactionDate: new Date(`${day}T06:30:00Z`),
+      category: CATEGORIES.salary!,
+    })
+
+    it("lists the matches and asks what to change, without a card that would change nothing", async () => {
+      const { send, transactions, drafts } = setup({
+        kind: "edit",
+        about: "transaction",
+        target: { merchant: "Salary", amount: null, date: null, latest: false },
+      })
+      transactions.set("s1", salary("s1", "Salary", "2026-12-01"))
+      transactions.set("s2", salary("s2", "Salary", "2026-11-01"))
+
+      const reply = await send("salary edit karna tha")
+
+      expect(reply.content).toBe("Tap the one to change and edit it, or tell me, like “make salary 160000”.")
+      expect(reply.parts).toEqual([
+        { type: "transactions", items: [expect.objectContaining({ id: "s1" }), expect.objectContaining({ id: "s2" })], total: 2, hasMore: false },
+      ])
+      expect(drafts.size).toBe(0)
+    })
+
+    it("finds them by category when no merchant has that name", async () => {
+      const { send, transactions } = setup({
+        kind: "edit",
+        about: "transaction",
+        target: { merchant: "salary", amount: null, date: null, latest: false },
+      })
+      transactions.set("s1", salary("s1", "Acme Corp", "2026-12-01"))
+
+      const reply = await send("salary edit karna hai")
+
+      expect(reply.parts).toEqual([
+        { type: "transactions", items: [expect.objectContaining({ id: "s1", merchant: "Acme Corp" })], total: 1, hasMore: false },
+      ])
+    })
+
+    it("still makes a confirm card once the change is said", async () => {
+      const { send, transactions, firstDraftId, assistant } = setup({
+        kind: "edit",
+        about: "transaction",
+        target: { merchant: "salary", amount: null, date: null, latest: false },
+        changes: { type: null, amount: "160000", merchant: null, category: null, date: null },
+      })
+      transactions.set("s1", salary("s1", "Salary", "2026-12-01"))
+
+      const reply = await send("salary 160000 kar do")
+      const card = await assistant.drafts.view(USER, firstDraftId(reply))
+
+      expect(card.kind).toBe("UPDATE_TRANSACTION")
+      expect(card.changes).toEqual({ amount: "160000" })
+    })
   })
 
   it("says so when nothing matches an edit", async () => {

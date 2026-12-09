@@ -448,6 +448,21 @@ export const replies = {
     })
   },
 
+  /** An edit that named the transaction but not the change. */
+  whatToChange(language: ReplyLanguage, channel: "WEB" | "TELEGRAM") {
+    return channel === "TELEGRAM"
+      ? pick(language, {
+          ENGLISH: "What should change? Tell me, like “make salary 160000” or “move it to 1 Dec”.",
+          HINDI: "क्या बदलना है? बताइए, जैसे “salary 160000 कर दो” या “तारीख 1 दिसंबर कर दो”।",
+          HINGLISH: "Kya badalna hai? Batao, jaise “salary 160000 kar do” ya “date 1 Dec kar do”.",
+        })
+      : pick(language, {
+          ENGLISH: "Tap the one to change and edit it, or tell me, like “make salary 160000”.",
+          HINDI: "जिसे बदलना है उस पर टैप करके बदलें, या बताइए, जैसे “salary 160000 कर दो”।",
+          HINGLISH: "Jo badalna hai us par tap karke edit karo, ya batao, jaise “salary 160000 kar do”.",
+        })
+  },
+
   noMatch(language: ReplyLanguage) {
     return pick(language, {
       ENGLISH: "I couldn't find a matching transaction.",
