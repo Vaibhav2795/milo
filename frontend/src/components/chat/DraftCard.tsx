@@ -814,6 +814,7 @@ const FieldsEditor: FC<{
                 placeholder={field.placeholder ?? (field.input === "amount" ? "₹0" : undefined)}
                 aria-invalid={values[field.key] !== "" && !valid(field)}
                 onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
+                data-empty={(field.input === "date" && !values[field.key]) || undefined}
                 className={`field w-full rounded-xl px-3 py-2 ${field.input === "amount" ? "tabular-nums" : ""}`}
               />
             )}

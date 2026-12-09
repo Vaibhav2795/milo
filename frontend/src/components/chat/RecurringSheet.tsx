@@ -189,6 +189,7 @@ export const RecurringSheet: FC<{
               value={end}
               min={next || undefined}
               onChange={(event) => setEnd(event.target.value)}
+              data-empty={end === "" || undefined}
               aria-invalid={endBeforeNext || undefined}
               aria-describedby={endBeforeNext ? `${id}-end-error` : undefined}
               className="field w-full rounded-xl px-3 py-2"
