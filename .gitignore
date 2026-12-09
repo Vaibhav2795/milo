@@ -11,6 +11,3 @@ coverage/
 
 # Machine files
 .DS_Store
-
-# The backend's old git folder (history now lives in this repo)
-.backend-git-old/
