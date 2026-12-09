@@ -1,0 +1,2162 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Neutral canvas, ink for actions, colour only where it means something:
+     green = income and progress, amber = careful, red = over or destructive,
+     purple = Milo's own reading, blue = focus and selection. */
+  --color-background: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-primary: #17181c;
+  --color-primary-dark: #33353b;
+  --color-primary-soft: #eef0f3;
+  --color-accent: #2f5bd8;
+  --color-foreground: #17181c;
+  --color-muted: #555a64;
+  --color-subtle: #6b707a;
+  --color-border: #e5e6ea;
+  --color-income: #17804f;
+  --color-expense: #17181c;
+  --color-transfer: #52637d;
+  --color-warning: #a35a00;
+  --color-danger: #d1281e;
+  --color-ai: #6d4fd1;
+  --color-ai-soft: #f1edfc;
+  --color-olive: #17804f;
+  --color-olive-soft: #e3f4e8;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  /* Type scale in rem, so text follows the browser's font-size setting. */
+  --text-2xs: 0.6875rem; /* 11px: tab labels, chart ticks */
+  --text-2xs--line-height: 1.3;
+  --text-ui: 0.8125rem; /* 13px: nav, dense controls */
+  --text-ui--line-height: 1.4;
+  --text-title-sm: 0.9375rem; /* 15px: card titles */
+  --text-title-sm--line-height: 1.35;
+  --text-title: 1.375rem; /* 22px: page-level headings */
+  --text-title--line-height: 1.2;
+  --text-display: 1.75rem; /* 28px: hero numbers */
+  --text-display--line-height: 1.1;
+
+  /* Tracking is size-specific: tighten display type, open up small caps. */
+  --tracking-display: -0.02em;
+  --tracking-label: 0.06em;
+  --color-on-accent: #ffffff;
+  --shadow-card: 0 1px 2px rgba(17, 18, 20, 0.04);
+  --shadow-overlay: 0 12px 32px rgba(17, 18, 20, 0.08);
+}
+
+:root {
+  color-scheme: light dark;
+  --color-danger-soft: #fdecea;
+  --color-warning-soft: #fdf3e4;
+  --color-transfer-soft: #edf0f5;
+  --scrim: rgba(17, 18, 20, 0.4);
+  --scrim-solid: rgba(17, 18, 20, 0.6);
+  --shadow-modal: 0 24px 64px rgba(17, 18, 20, 0.16);
+  --toast-bg: #17181c;
+  --toast-fg: #ffffff;
+  --toast-action: #a9bcff;
+  --toast-shadow: 0 12px 32px rgba(17, 18, 20, 0.2);
+  --color-bubble: #eceef1;
+  /* A spent bar that isn't near its limit: present, not alarming. */
+  --color-meter: #9da2ab;
+
+  /* Soft tiles behind category icons, so a list can be scanned by colour. */
+  --tint-amber: #fdf0dc;
+  --tint-green: #e3f4e8;
+  --tint-blue: #e4edfb;
+  --tint-pink: #fbe7ef;
+  --tint-yellow: #fbf3d4;
+  --tint-purple: #efe8fb;
+  --tint-sky: #e0f2f8;
+  --tint-teal: #dff3ef;
+  --tint-indigo: #e8eafb;
+  --tint-grey: #eef0f3;
+  /* The same hues as ink, for the line icons on those tints (≥4.5:1 on their tint). */
+  --ink-amber: #9a5408;
+  --ink-green: #1b6e3e;
+  --ink-blue: #2a50c0;
+  --ink-pink: #b02a60;
+  --ink-yellow: #7a5d00;
+  --ink-purple: #6342c4;
+  --ink-sky: #0e6a89;
+  --ink-teal: #0c6e60;
+  --ink-indigo: #4347b8;
+  --ink-grey: #555a64;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  /* iOS enlarges text it judges too small (e.g. after rotating); our sizes are chosen. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-display);
+  }
+}
+
+/*
+ * Scrollbars stay inside their box: a slim pill inset from the edge (the
+ * transparent border is padding around it), on a track that stops short of
+ * the corners, so it never runs over a rounded edge.
+ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 0.75rem;
+}
+::-webkit-scrollbar-track:horizontal {
+  margin-block: 0;
+  margin-inline: 0.75rem;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 2rem;
+  background-color: color-mix(in srgb, var(--color-foreground) 16%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-foreground) 30%, transparent);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Rounder boxes need the track to stop further from their corners. */
+.modal-panel::-webkit-scrollbar-track {
+  margin-block: 1.5rem;
+}
+.popover::-webkit-scrollbar-track,
+.category-grid::-webkit-scrollbar-track {
+  margin-block: 0.875rem;
+}
+
+/* Firefox draws its own thin scrollbar inside the box; give it the same colours. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-foreground) 22%, transparent) transparent;
+  }
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.field {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+}
+
+.field:focus,
+.field:focus-within {
+  outline: none;
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+/* ---------- Interaction: press feedback, focus, motion ---------- */
+
+/* Feedback on press, not on release. */
+button:not(:disabled),
+a[href],
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.97);
+  transition: transform 100ms ease-out;
+}
+
+/* Visible focus for keyboard users only. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.field:focus-visible {
+  outline: none;
+}
+
+/* One shared backdrop for every modal and the mobile menu. */
+.scrim {
+  background: var(--scrim);
+}
+
+/* Modals animate their scrim in JS; everything else fades in with CSS. */
+.scrim:not(.modal-scrim) {
+  animation: scrim-in 200ms ease-out;
+}
+
+/* ---------- Modal: native <dialog>, card on desktop, sheet on phones ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* clip, not hidden: a hidden box can still be scrolled by focus, which made sheets lurch. */
+  overflow: clip;
+  overscroll-behavior: contain;
+  z-index: 50;
+}
+
+.modal:not([open]) {
+  display: none;
+}
+
+.modal::backdrop {
+  background: transparent;
+}
+
+.modal-ghost {
+  z-index: 60;
+  pointer-events: none;
+}
+
+.modal-scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.modal-panel {
+  position: relative;
+  outline: none;
+  width: 100%;
+  margin: 0 1rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-modal);
+  transform-origin: center;
+}
+
+.modal-panel-sm {
+  max-width: 24rem;
+}
+
+.modal-panel-md {
+  max-width: 28rem;
+}
+
+.modal-handle {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .modal {
+    align-items: flex-end;
+  }
+
+  .modal-panel {
+    max-width: none;
+    margin: 0;
+    /* 80% of what's visible (not of the full screen: vh is taller than that on iOS),
+       so the chat still shows above; the sheet scrolls inside. */
+    max-height: calc(var(--app-height, 100dvh) * 0.8);
+    border-radius: 1.5rem 1.5rem 0 0;
+    padding-top: 0.5rem;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .modal-handle {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 0.75rem;
+    border-radius: 999px;
+    background: var(--color-border);
+  }
+
+  /* The grab zone: handle and the header row under it. */
+  .modal-handle,
+  .modal-handle + * {
+    touch-action: none;
+    cursor: grab;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Skeletons: space is reserved immediately, the shapes fade in after 150ms. */
+/* "450 swiggy": its row shows the moment it's sent, the status word breathing until the reply lands. */
+.saving-word {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saving-word {
+    animation: none;
+  }
+}
+
+.skeleton-group {
+  animation: skeleton-appear 200ms ease-out 150ms both;
+}
+
+.skeleton {
+  background: var(--color-border);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Toast: completion feedback under the top bar; the composer owns the bottom edge. */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  top: calc(64px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 70;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .toast-region {
+    bottom: 1.5rem;
+  }
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  box-shadow: var(--toast-shadow);
+  animation: toast-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.toast-leaving {
+  animation: toast-out 180ms ease-in forwards;
+}
+
+.toast-action {
+  font-weight: 600;
+  color: var(--toast-action);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.progress-fill {
+  transition: transform 600ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* ---------- Chat: the whole app ---------- */
+
+/* Pinned to what's visible: on iOS that's above the keyboard (see lib/viewport.ts). */
+.app-shell {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--app-top, 0px);
+  height: 100vh;
+  height: var(--app-height, 100dvh);
+}
+
+/* The page under the app never scrolls or bounces; only the conversation does. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Room for the notch above the bar, and for the bar above the conversation. */
+.below-top-bar {
+  padding-top: calc(3.5rem + env(safe-area-inset-top));
+}
+
+/* Translucent bar; the conversation scrolls underneath and fades out at its edge.
+   The material sits on a layer behind the bar so the fade can't clip the account menu. */
+.top-bar {
+  height: calc(3.5rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+
+.top-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-background) 78%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
+
+.avatar {
+  width: 2rem;
+  height: 2rem;
+  background: var(--color-primary-soft);
+  color: var(--color-foreground);
+  font-size: var(--text-ui);
+}
+
+.popover[role="menu"],
+.popover[role="listbox"],
+.popover.category-list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+  z-index: 40;
+}
+
+.menu-item {
+  color: var(--color-foreground);
+  font-size: var(--text-sm);
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--color-background);
+  outline: none;
+}
+
+/* Messages arrive with a short rise; reduced motion turns this into a fade. */
+.chat-enter {
+  animation: chat-enter 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes chat-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The limit sits on the column, sized from the full row: on the bubble it was a
+   share of a shrink-wrapped box, and "90 chai" broke onto two lines. */
+.sent-column {
+  max-width: min(85%, 34rem);
+}
+
+.user-bubble {
+  max-width: 100%;
+  background: var(--color-bubble);
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+
+/* A message's time: out of the way until hovered, or tapped on a phone. */
+.message-time {
+  font-size: var(--text-2xs);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.message-row:hover .message-time,
+.message-row[data-show-time] .message-time {
+  opacity: 1;
+}
+
+/* A photo the user sent: a thumbnail, about a message bubble's size. */
+.sent-photo {
+  display: block;
+  max-width: min(14rem, 60vw);
+  max-height: 18rem;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.assistant-text {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.card-stack {
+  max-width: 28rem;
+}
+
+.chat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* A card's new state (saved, undone, …) cross-fades in. */
+.status-row,
+.status-word {
+  animation: status-in 200ms ease-out;
+}
+
+@keyframes status-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.btn-ghost {
+  color: var(--color-foreground);
+  background: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--color-background);
+}
+
+/* Destructive actions are red words on a soft red, never the solid fill that
+   means "the safe, expected next step". */
+.btn-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-danger) 16%, var(--color-danger-soft));
+}
+
+.segmented {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+}
+
+.segmented [role="radio"] {
+  color: var(--color-muted);
+}
+
+.segmented [role="radio"][aria-checked="true"] {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  box-shadow: var(--shadow-card);
+}
+
+.candidate:hover {
+  background: var(--color-background);
+}
+
+.candidate-dot {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--color-border);
+  transition: border-color 120ms ease, border-width 120ms ease;
+}
+
+.candidate[aria-checked="true"] {
+  background: var(--color-primary-soft);
+}
+
+.candidate[aria-checked="true"] .candidate-dot {
+  border: 5px solid var(--color-accent);
+}
+
+.change-list {
+  background: var(--color-background);
+}
+
+.row-button:hover {
+  background: var(--color-background);
+}
+
+.row-button:active {
+  transform: none;
+  background: var(--color-background);
+}
+
+/* Next steps under Milo's latest reply: quiet until pointed at. */
+.chip {
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  animation: status-in 240ms ease-out;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-foreground) 25%, var(--color-border));
+}
+
+/* The + beside the message box, and a photo waiting to be sent. */
+.add-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-muted);
+}
+
+.add-button:hover:not(:disabled) {
+  color: var(--color-foreground);
+  background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+.attachment-thumb {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+.attachment-remove {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-background);
+  background: var(--color-foreground);
+}
+
+/* The slash-command menu: rows highlight like a list, the icon sits in a quiet tile. */
+.command-option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+.command-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--color-background);
+  color: var(--color-muted);
+}
+
+.command-option[aria-selected="true"] .command-icon {
+  color: var(--color-foreground);
+}
+
+/* A saved row opens its transaction: the name is the button, stretched over the row.
+   The category chip and Undo sit above it and keep their own taps. */
+.row-open {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.row-open::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -1rem;
+  border-radius: 1rem;
+}
+
+.row-open:focus-visible {
+  outline: none;
+}
+
+.row-open:focus-visible::after {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .openable-row:has(.row-open:hover) .row-open {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-border);
+  }
+}
+
+.openable-row .category-picker,
+.openable-row button:not(.row-open) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The category on a saved row, as a chip that changes it. */
+.category-chip {
+  margin: -0.125rem -0.25rem;
+  padding: 0.125rem 0.25rem;
+  color: var(--color-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.category-chip:hover:not(:disabled),
+.category-chip[aria-expanded="true"] {
+  color: var(--color-foreground);
+  background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+/* "Other": Milo couldn't place it, so the chip asks. */
+.category-chip.unset {
+  margin: 0;
+  padding: 0.0625rem 0.4rem;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  font-weight: 600;
+}
+
+.category-chip.unset:hover:not(:disabled),
+.category-chip.unset[aria-expanded="true"] {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.category-list {
+  z-index: 40;
+}
+
+.category-list .command-option[aria-selected="true"]:not(.active) {
+  background: transparent;
+}
+
+.category-list .command-option.active {
+  background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+/* "+ New category" at the foot of a category list. */
+.new-category {
+  color: var(--color-accent);
+}
+
+.new-category:hover,
+.new-category:focus-visible {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.new-category-icon {
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.my-category + .my-category {
+  border-top: 1px solid var(--color-border);
+}
+
+.category-list-foot {
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+}
+
+/* After a change: "Always put Only Whats Needed in Shopping?" */
+.remember-row {
+  border-top: 1px solid var(--color-border);
+  animation: status-in 200ms ease-out;
+}
+
+/* ---------- Transaction details sheet ---------- */
+
+/* The amount is the point of the sheet: large, tight, and live as it's edited. */
+.detail-amount {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.detail-close:hover {
+  background: var(--color-background);
+}
+
+.source-chip {
+  color: var(--color-muted);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  font-weight: 500;
+}
+
+/* Fields as one grouped list, like a phone's settings: label left, value right. */
+.detail-group {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  cursor: text;
+}
+
+button.detail-row {
+  cursor: pointer;
+}
+
+.detail-row + .detail-row,
+.detail-error + .detail-row,
+.category-grid + .detail-row {
+  border-top: 1px solid var(--color-border);
+}
+
+button.detail-row:hover {
+  background: color-mix(in srgb, var(--color-foreground) 3%, transparent);
+}
+
+.detail-row:focus-within {
+  background: var(--color-surface);
+}
+
+.detail-label {
+  flex-shrink: 0;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.detail-value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--text-title-sm);
+}
+
+.detail-input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--color-foreground);
+  text-align: right;
+  font-size: var(--text-title-sm);
+}
+
+/* The amount sizes to its digits, so ₹ sits right beside it. */
+.detail-amount-input {
+  width: auto;
+  field-sizing: content;
+  min-width: 2ch;
+}
+
+.detail-input::placeholder {
+  color: var(--color-subtle);
+}
+
+/* The date picker icon follows the theme instead of staying black. */
+.detail-input[type="date"] {
+  flex: none;
+  width: auto;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-input[type="date"]::-webkit-date-and-time-value {
+  text-align: right;
+}
+
+.detail-row.invalid .detail-label,
+.detail-row.invalid .detail-input {
+  color: var(--color-danger);
+}
+
+.detail-error {
+  padding: 0 1rem 0.625rem;
+  font-size: var(--text-ui);
+  color: var(--color-danger);
+  text-align: right;
+}
+
+.category-grid {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  max-height: 15.5rem;
+  overflow-y: auto;
+  animation: status-in 160ms ease-out;
+}
+
+.category-tile {
+  color: var(--color-muted);
+  border: 1.5px solid transparent;
+}
+
+.category-tile:hover {
+  background: var(--color-background);
+}
+
+.category-tile[aria-checked="true"] {
+  color: var(--color-foreground);
+  font-weight: 600;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+}
+
+.original-message {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+}
+
+.original-message summary::-webkit-details-marker {
+  display: none;
+}
+
+.original-message summary::after {
+  content: "Show";
+  margin-left: auto;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.original-message[open] summary::after {
+  content: "Hide";
+}
+
+/* Save stays in reach while the fields scroll; content fades out under it. */
+/* A sticky box stops at the panel's padding edge, so its offset is minus that padding. */
+.detail-footer {
+  position: sticky;
+  bottom: -1.5rem;
+  z-index: 1;
+  margin: 0 -1.5rem -1.5rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: linear-gradient(to bottom, transparent, var(--color-surface) 1.25rem);
+}
+
+.detail-done {
+  border: 1px solid var(--color-border);
+}
+
+.detail-delete {
+  color: var(--color-danger);
+}
+
+.detail-delete:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+
+@media (max-width: 639px) {
+  /* Matches the phone sheet's 1rem padding (see "Transaction sheet on phones"). */
+  .detail-footer {
+    bottom: calc(-1rem - env(safe-area-inset-bottom));
+    margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom));
+    padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* This month's spending, centred in the top bar. */
+.month-glance {
+  font-size: var(--text-ui);
+  white-space: nowrap;
+}
+
+.month-glance:hover {
+  background: color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+.suggestion {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-foreground) 25%, var(--color-border));
+}
+
+/* The composer floats on a fade, so messages slide under it rather than being cut off. */
+.composer-dock {
+  padding-top: 0.25rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--color-background) 1.25rem);
+  margin-top: -1.25rem;
+  position: relative;
+  z-index: 10;
+}
+
+/* With the keyboard up, the home bar is under it: no gap for it. */
+:root[data-keyboard] .composer-dock {
+  padding-bottom: 0.5rem;
+}
+
+.composer {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+/* Focused nearly all the time, so it only firms up a little. */
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--color-foreground) 22%, var(--color-border));
+}
+
+.composer-input {
+  font-size: 1rem; /* 16px stops iOS zooming into the field */
+  line-height: 1.5;
+  outline: none;
+}
+
+.composer-input:focus-visible {
+  outline: none;
+}
+
+.composer-input::placeholder {
+  color: var(--color-subtle);
+}
+
+.send-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.send-button:disabled {
+  background: var(--color-primary-soft);
+  color: var(--color-subtle);
+}
+
+/* Popovers grow from their trigger (set transform-origin inline). */
+.popover {
+  animation: popover-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+/* Milo's reading of an unclear message: its own colour, so it reads as the AI talking. */
+.understood {
+  color: var(--color-ai);
+  background: var(--color-ai-soft);
+  border-radius: 0.625rem;
+  padding: 0.375rem 0.625rem;
+}
+
+/* ---------- Long chats ---------- */
+
+/* The day's date sticks just under the top bar while you read that day, and
+   the next day's date pushes it away. */
+.day-divider {
+  position: sticky;
+  /* The scroller runs under the translucent top bar: stick just below it. */
+  top: calc(3.5rem + env(safe-area-inset-top) + 0.5rem);
+  z-index: 2;
+  margin: 0;
+}
+.day-chip {
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  border: 1px solid var(--color-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.jump-latest {
+  position: absolute;
+  left: 50%;
+  top: -3rem;
+  transform: translateX(-50%);
+  font-size: var(--text-ui);
+  color: var(--color-foreground);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+  animation: jump-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.jump-latest:active {
+  transform: translateX(-50%) scale(0.97);
+}
+
+@keyframes jump-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+}
+
+/* ---------- Voice notes ---------- */
+
+.mic-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-foreground);
+  background: var(--color-bubble);
+  transition: background-color 120ms ease, transform 100ms ease-out;
+}
+
+.mic-button:hover {
+  background: color-mix(in srgb, var(--color-bubble) 80%, var(--color-foreground));
+}
+
+.mic-button:active {
+  transform: scale(0.94);
+}
+
+.composer.recording {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
+  animation: recording-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes recording-in {
+  from {
+    opacity: 0.6;
+    transform: scale(0.985);
+  }
+}
+
+.rec-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-danger);
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.meter-bar {
+  flex: 1 1 0;
+  max-width: 4px;
+  min-width: 2px;
+  height: 100%;
+  background: var(--color-foreground);
+  transform-origin: center;
+  transition: transform 80ms linear;
+}
+
+.spinner {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-foreground);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Still and steady: the timer shows it's recording. */
+  .meter-bar {
+    transform: scaleY(0.4) !important;
+  }
+
+  .rec-dot {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .top-bar::before {
+    background: var(--color-background);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .scrim {
+    backdrop-filter: none;
+    background: var(--scrim-solid);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: #80858f;
+    --color-meter: #6b707a;
+  }
+}
+
+/* ---------- Dark mode ---------- */
+/* The inline script in index.html sets data-theme to "light" or "dark" before
+   first paint, from the saved choice or the system setting.
+   Every pair here was checked for at least 4.5:1 contrast. Accents get lighter
+   so they read on dark surfaces, and text on accent fills becomes dark. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #111214;
+  --color-surface: #1b1c1f;
+  --color-foreground: #f2f3f5;
+  --color-muted: #b3b7bf;
+  --color-subtle: #8f949c;
+  --color-border: #2e3035;
+  --color-primary: #f2f3f5;
+  --color-primary-dark: #d9dbe0;
+  --color-primary-soft: #2a2c31;
+  --color-accent: #7f9cff;
+  --color-expense: #f2f3f5;
+  --color-income: #4cc488;
+  --color-transfer: #9fb0c9;
+  --color-warning: #f0b453;
+  --color-danger: #ff6b61;
+  --color-ai: #b7a3ff;
+  --color-ai-soft: #2a2440;
+  --color-olive: #4cc488;
+  --color-olive-soft: #1c2f23;
+  --color-danger-soft: #3a1e1c;
+  --color-warning-soft: #33281a;
+  --color-transfer-soft: #222833;
+  --color-on-accent: #111214;
+  --color-meter: #6b7079;
+  --tint-amber: #3a2c17;
+  --tint-green: #1c2f23;
+  --tint-blue: #1c2638;
+  --tint-pink: #36202a;
+  --tint-yellow: #353015;
+  --tint-purple: #2b2340;
+  --tint-sky: #182f38;
+  --tint-teal: #17302b;
+  --tint-indigo: #23263f;
+  --tint-grey: #26282c;
+  --ink-amber: #f0b25e;
+  --ink-green: #6fd39a;
+  --ink-blue: #8fb0ff;
+  --ink-pink: #f290b6;
+  --ink-yellow: #e6c95a;
+  --ink-purple: #c0aaff;
+  --ink-sky: #6fcbe8;
+  --ink-teal: #63d2bf;
+  --ink-indigo: #a3a8ff;
+  --ink-grey: #aeb3bc;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --scrim-solid: rgba(0, 0, 0, 0.75);
+  --toast-bg: #f2f3f5;
+  --toast-fg: #111214;
+  --toast-action: #2f5bd8;
+  --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --color-bubble: #26282c;
+}
+
+/* Switching themes eases the colours instead of flashing the whole screen. */
+:root[data-theme-changing] *,
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *::after {
+  transition:
+    background-color 240ms ease-out,
+    border-color 240ms ease-out,
+    color 240ms ease-out,
+    fill 240ms ease-out !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme-changing] *,
+  :root[data-theme-changing] *::before,
+  :root[data-theme-changing] *::after {
+    transition: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root[data-theme="dark"] {
+    --color-border: #6f747d;
+    --color-meter: #9da2ab;
+  }
+}
+
+/* ---------- Swipe a saved row for its actions ---------- */
+.swipe-row[data-moving] {
+  overflow: clip;
+  border-radius: 1rem;
+}
+.swipe-actions {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.swipe-row:not([data-moving]) .swipe-actions {
+  visibility: hidden;
+}
+.swipe-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+.swipe-action-danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+.swipe-action-neutral {
+  background: var(--color-muted);
+  color: #fff;
+}
+.swipe-content {
+  touch-action: pan-y;
+}
+/* A row's transform makes it its own layer; while its category list is open,
+   lift the row (and its message) above the rows after it. */
+.swipe-row:has(.category-list),
+.chat-enter:has(.category-list) {
+  position: relative;
+  z-index: 45;
+}
+
+/* ---------- Where the month's money went ---------- */
+.category-bar {
+  transition: background-color 120ms ease-out;
+}
+.category-bar:hover,
+.category-bar:active {
+  background: var(--color-background);
+}
+.category-bar-fill {
+  transform-origin: left center;
+  animation: bar-grow 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-bar-fill {
+    animation: none;
+  }
+}
+
+/* "All Swiggy this month": a way into the rest, from the details sheet. */
+.dig-chip {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  transition: background-color 120ms ease-out;
+}
+.dig-chip:hover,
+.dig-chip:active {
+  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+/* Holding a message opens its menu (Copy, Send again), so on touch screens the
+   browser's own text-selection callout stays out of the way. */
+@media (pointer: coarse) {
+  .message-menu .user-bubble,
+  .message-menu .assistant-text,
+  .message-menu .sent-photo {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* ---------- Large text ---------- */
+/* The bar is measured in its own text size, so with large text the wordmark
+   steps aside for the month total rather than run into it. */
+.top-bar {
+  container-type: inline-size;
+}
+@container (max-width: 20em) {
+  .top-bar .wordmark {
+    display: none;
+  }
+}
+/* A category chip keeps its words; the date wraps below it if it must. */
+.category-picker {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+/* The hint stays on one line and trails off, instead of being cut mid-line. */
+.composer-input:placeholder-shown {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The chip and date take the width they need; "Saved" wraps under them first. */
+.row-meta {
+  min-width: min(100%, fit-content);
+}
+
+/* A row just edited in the details sheet glows once, so the change is seen where it happened. */
+.row-flash {
+  animation: row-flash 1.6s ease-out;
+}
+@keyframes row-flash {
+  0%,
+  35% {
+    background: color-mix(in srgb, var(--color-income) 14%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* "Show 20 more" at the foot of a transactions list. */
+.show-more {
+  margin: -0.25rem -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  transition: background-color 120ms ease-out;
+}
+.show-more:hover:not(:disabled) {
+  background: var(--color-background);
+}
+
+/* ---------- Plan and allowance (Settings) ---------- */
+.plan-badge {
+  background: var(--tint-grey, color-mix(in srgb, var(--color-foreground) 7%, transparent));
+  color: var(--color-muted);
+}
+.plan-badge.pro {
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
+}
+.plan-meter {
+  background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+.plan-meter-fill {
+  background: var(--color-accent);
+  transition: width 300ms ease-out;
+}
+.plan-meter-fill.spent {
+  background: var(--color-muted);
+}
+
+/* ---------- Admin: AI spend ---------- */
+.range-chips {
+  background: color-mix(in srgb, var(--color-foreground) 5%, transparent);
+}
+.range-chip {
+  color: var(--color-muted);
+}
+.range-chip[aria-checked="true"] {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  box-shadow: var(--shadow-card);
+}
+.stat-row {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+.stat-value {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  margin-block: 0.25rem 0.125rem;
+}
+.stat-tile.hero .stat-value {
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+.planning-value {
+  font-size: 1.25rem;
+  margin-block: 0.125rem;
+}
+.unpriced {
+  background: color-mix(in srgb, var(--color-warning, #b7791f) 10%, transparent);
+  color: var(--color-foreground);
+}
+
+/* Spend per day: columns from one baseline, 24px at most, 4px rounded tops, 2px apart. */
+.daily-chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 10rem auto;
+  column-gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+.daily-axis {
+  position: relative;
+  min-width: 3rem;
+  font-size: var(--text-2xs);
+  color: var(--color-subtle);
+  text-align: right;
+}
+.daily-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.daily-plot {
+  position: relative;
+}
+.daily-grid i {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--color-border);
+}
+.daily-columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.daily-slot {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: default;
+}
+.daily-bar {
+  width: 100%;
+  max-width: 24px;
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-accent);
+  transition: opacity 120ms ease-out;
+}
+.daily-columns:has(.daily-slot.active) .daily-slot:not(.active) .daily-bar {
+  opacity: 0.45;
+}
+.daily-dates {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-2xs);
+  padding-top: 0.375rem;
+}
+.chart-tooltip {
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  z-index: 5;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: var(--text-ui);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-overlay);
+}
+
+.share-track {
+  height: 6px;
+  background: color-mix(in srgb, var(--color-foreground) 7%, transparent);
+}
+.share-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.5rem 0.5rem;
+  text-align: left;
+  font-weight: 400;
+  vertical-align: top;
+}
+.data-table thead th {
+  font-size: var(--text-2xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label, 0.04em);
+  color: var(--color-subtle);
+  font-weight: 600;
+}
+.data-table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.user-row + .user-row {
+  border-top: 1px solid var(--color-border);
+}
+@media (max-width: 30em) {
+  .data-table .hide-narrow {
+    display: none;
+  }
+}
+
+/* ---------- Phone type scale ---------- */
+/* Inter has a tall x-height, so 16px Inter reads bigger than 17px SF on an
+   iPhone. On phones the scale steps down one notch: chat text 15px, titles
+   14px, secondary 12.5px. The message box stays 16px so iOS doesn't zoom. */
+@media (max-width: 639px) {
+  :root {
+    --text-2xs: 0.6875rem;
+    --text-ui: 0.78125rem;
+    --text-title-sm: 0.875rem;
+    --text-title: 1.25rem;
+    --text-display: 1.625rem;
+  }
+  .assistant-text,
+  .user-bubble {
+    font-size: 0.9375rem;
+    letter-spacing: -0.003em;
+  }
+  .assistant-text {
+    line-height: 1.5;
+  }
+  .user-bubble {
+    line-height: 1.4;
+  }
+  /* Category tiles: 36 → 32, so a list row is lighter next to 14px titles. */
+  .icon-tile {
+    width: calc(var(--tile) * 0.89) !important;
+    height: calc(var(--tile) * 0.89) !important;
+    border-radius: 0.625rem;
+  }
+}
+
+/* ---------- Appearance switch ---------- */
+.theme-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.75rem;
+  background: var(--color-primary-soft);
+}
+.theme-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.625rem;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--color-muted);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.theme-option:active {
+  transform: scale(0.97);
+}
+.theme-option[aria-checked="true"] {
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.theme-option:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Settings drawer: slides in from the right ---------- */
+.drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  z-index: 50;
+}
+.drawer:not([open]) {
+  display: none;
+}
+.drawer::backdrop {
+  background: transparent;
+}
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+.drawer-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, 30rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background);
+  box-shadow: var(--shadow-modal);
+}
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 0.75rem 0.5rem 1rem;
+}
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.75rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .drawer-panel {
+    border-left: 1px solid var(--color-border);
+  }
+  .drawer-body {
+    padding-inline: 1rem;
+  }
+}
+
+/* The account button: the initial, and the way into Settings. */
+.account-button {
+  transition: background-color 120ms ease-out, transform 100ms ease-out;
+}
+.account-button:hover {
+  background: color-mix(in srgb, var(--color-foreground) 10%, var(--color-primary-soft));
+}
+.account-button:active {
+  transform: scale(0.94);
+}
+
+/* Settings cards: tighter on phones, so content gets the width. */
+.settings-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .settings-card {
+    padding: 1.25rem;
+  }
+}
+
+.avatar-lg {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--text-title-sm);
+}
+/* The name reads as text until tapped; then it's plainly a field. */
+.profile-name {
+  font-size: 1rem; /* 16px: iOS zooms into anything smaller */
+  padding: 0.125rem 0.375rem;
+  margin-left: -0.375rem;
+  border-radius: 0.5rem;
+  outline: none;
+}
+.profile-name::placeholder {
+  color: var(--color-subtle);
+  font-weight: 500;
+}
+.profile-name:hover {
+  background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+.profile-name:focus-visible {
+  background: var(--color-background);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.sign-out {
+  color: var(--color-danger);
+  font-size: var(--text-title-sm);
+  padding-block: 0.875rem;
+}
+.sign-out:active {
+  transform: scale(0.99);
+}
+.drawer-done {
+  color: var(--color-accent);
+  font-size: var(--text-title-sm);
+}
+.drawer-done:hover {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+/* ---------- Word suggestions on the message box ---------- */
+.word-row {
+  scrollbar-width: none;
+}
+.word-chip {
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--color-foreground);
+  background: var(--color-primary-soft);
+  animation: status-in 160ms ease-out;
+  transition: transform 100ms ease-out;
+}
+.word-chip:active {
+  transform: scale(0.96);
+}
+/* A command pins on tap (free to run): shown in the accent so it reads as an action. */
+.word-chip.is-command {
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  font-weight: 600;
+}
+
+/* A picked command, pinned before the text: what's typed is asked about it. */
+.pinned-command {
+  height: 1.75rem;
+  font-size: var(--text-ui);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  animation: status-in 160ms ease-out;
+}
+.pinned-remove {
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--color-accent);
+}
+.pinned-remove:hover {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* ---------- Phones: icons in place of words ---------- */
+.done-icon,
+.selected-icon,
+.row-action-icon {
+  display: none;
+}
+@media (max-width: 639px) {
+  .drawer-done {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-foreground);
+    background: var(--color-primary-soft);
+  }
+  .drawer-done .done-word,
+  .theme-option .theme-word,
+  .option-state .state-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .done-icon,
+  .selected-icon,
+  .row-action-icon {
+    display: block;
+  }
+  .row-action .row-action-word {
+    display: none;
+  }
+  .row-action.text-danger {
+    color: var(--color-danger);
+  }
+  /* A 40px square: easy to hit with a thumb. */
+  .row-action {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .theme-option svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Phones close a sheet by swiping down, tapping above it, or Done: no ✕. */
+@media (max-width: 639px) {
+  .detail-close {
+    display: none;
+  }
+}
+
+/* ---------- Transaction sheet on phones: fits without scrolling ---------- */
+/* Like an iOS medium sheet: sized to its content, which is kept short enough to
+   show whole within 80% of the screen. Wide screens keep the centred layout. */
+.delete-short {
+  display: none;
+}
+@media (max-width: 639px) {
+  .modal-panel {
+    padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .modal-handle {
+    margin-bottom: 0.5rem;
+  }
+
+  /* One row: icon · name and date · amount; the shortcuts on one line below. */
+  .detail-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon titles amount"
+      "extras extras extras";
+    align-items: center;
+    column-gap: 0.75rem;
+    text-align: left;
+    padding: 0 0 0.875rem;
+  }
+  .detail-icon {
+    grid-area: icon;
+  }
+  .detail-icon .icon-tile {
+    width: 2.75rem !important;
+    height: 2.75rem !important;
+  }
+  .detail-titles {
+    grid-area: titles;
+  }
+  .detail-name {
+    margin: 0;
+    padding: 0;
+  }
+  .detail-meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .detail-amount {
+    grid-area: amount;
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  /* Wraps instead of scrolling sideways: no gesture to fight the sheet's swipe-down. */
+  .detail-extras {
+    grid-area: extras;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    gap: 0.375rem;
+  }
+  .detail-extras > *,
+  .detail-digs {
+    margin-top: 0;
+    flex-shrink: 0;
+  }
+  .detail-digs {
+    display: contents;
+  }
+  .detail-digs .dig-chip,
+  .detail-extras .source-chip {
+    font-size: var(--text-2xs) !important;
+    padding: 0.3125rem 0.625rem;
+    white-space: nowrap;
+  }
+
+  /* Rows at Apple's 44pt minimum. */
+  .detail-row {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+  .modal-panel form.flex {
+    gap: 0.75rem;
+  }
+  .segmented [role="radio"] {
+    padding-block: 0.375rem;
+  }
+  .original-message summary {
+    padding-block: 0.625rem;
+  }
+
+  /* Delete beside Done: one row instead of two. */
+  .detail-actions {
+    flex-direction: row-reverse;
+  }
+  .detail-actions > [type="submit"] {
+    flex: 1;
+    padding-block: 0.75rem;
+  }
+  .detail-actions .detail-delete {
+    width: auto;
+    padding-inline: 1.25rem;
+    background: transparent;
+  }
+  .delete-long {
+    display: none;
+  }
+  .delete-short {
+    display: inline;
+  }
+}
+
+/* ---------- Every sheet on phones: the same compact layout ---------- */
+@media (max-width: 639px) {
+  /* Fields as grouped rows, label left and value right, like the transaction sheet. */
+  .modal-panel .edit-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+  .modal-panel .edit-field {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem 0.25rem 1rem;
+  }
+  .modal-panel .edit-field + .edit-field {
+    border-top: 1px solid var(--color-border);
+  }
+  .modal-panel .edit-field > label {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: var(--text-ui) !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    color: var(--color-muted);
+  }
+  .modal-panel .edit-field > .field {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    padding: 0.375rem 0.25rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none !important;
+    text-align: right;
+    text-align-last: right;
+    font-size: 1rem; /* 16px: iOS zooms into smaller fields */
+  }
+  .modal-panel .edit-field > input[type="date"] {
+    flex: none;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .modal-panel .edit-field > input[type="date"]::-webkit-date-and-time-value {
+    text-align: right;
+  }
+  .modal-panel .edit-field > .field::placeholder {
+    color: var(--color-subtle);
+  }
+  .modal-panel .edit-field:focus-within {
+    background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  }
+  /* "New category…" opens a small form: give it the whole row. */
+  .modal-panel .edit-field:has(.new-category-form) {
+    flex-wrap: wrap;
+  }
+  .modal-panel .edit-field .new-category-form {
+    flex-basis: 100%;
+  }
+
+  /* Actions: one row, the main one wide on the right, under the thumb. */
+  .modal-panel .card-buttons,
+  .modal-panel .sheet-buttons {
+    justify-content: stretch;
+    margin-top: 0.25rem;
+  }
+  .modal-panel .card-buttons > .btn-primary,
+  .modal-panel .card-buttons > .btn-danger {
+    flex: 1;
+    padding-block: 0.75rem;
+    font-size: var(--text-title-sm) !important;
+  }
+  .modal-panel .card-buttons > .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    padding-inline: 1.25rem;
+    font-size: var(--text-title-sm) !important;
+  }
+  .modal-panel .sheet-buttons > button {
+    padding-block: 0.75rem;
+    font-size: var(--text-title-sm);
+  }
+  .modal-panel .sheet-buttons > button:first-child {
+    flex: 0 0 auto;
+    padding-inline: 1.25rem;
+    background: transparent !important;
+  }
+}
+
+/* Undo, as an icon: a 36px round target, quiet until pressed. */
+.undo-button {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-foreground);
+  background: var(--color-primary-soft);
+  transition: background-color 120ms ease-out, transform 100ms ease-out;
+}
+.undo-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-foreground) 12%, var(--color-primary-soft));
+}
+.undo-button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+/* A list row that opens to be changed (repeating payments). */
+.list-row-button {
+  display: block;
+  border-radius: 0.75rem;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 100ms ease-out;
+}
+.list-row-button:active {
+  transform: scale(0.985);
+}
+.list-row-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}

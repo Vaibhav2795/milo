@@ -33,7 +33,7 @@ export class BudgetService {
   ) {}
 
   async createBudget(input: CreateBudgetInput) {
-    await this.requireCategory(input.categoryId)
+    await this.requireCategory(input.userId, input.categoryId)
 
     const budget = await this.budgetRepository.create(input)
 
@@ -68,7 +68,7 @@ export class BudgetService {
     }
 
     if (input.categoryId) {
-      await this.requireCategory(input.categoryId)
+      await this.requireCategory(userId, input.categoryId)
     }
 
     const updated = await this.budgetRepository.update(userId, budgetId, input)
@@ -90,8 +90,9 @@ export class BudgetService {
     return this.budgetRepository.delete(userId, budgetId)
   }
 
-  private async requireCategory(categoryId: string) {
-    const category = await this.categoryService.getCategoryById(categoryId)
+  /** Built-in, or the user's own: never someone else's category. */
+  private async requireCategory(userId: string, categoryId: string) {
+    const category = await this.categoryService.findForUser(userId, categoryId)
 
     if (!category) {
       throw new BudgetCategoryNotFoundError()

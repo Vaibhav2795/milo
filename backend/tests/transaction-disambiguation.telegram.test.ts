@@ -43,7 +43,7 @@ const { transactionService, categoryService, preferencesService, merchantRuleSer
       getActive: vi.fn(),
       clear: vi.fn(),
     },
-    userService: { getOrCreateTelegramUser: vi.fn(), updatePreferredLanguage: vi.fn() },
+    userService: { resolveTelegramUser: vi.fn(), updatePreferredLanguage: vi.fn() },
   }))
 
 vi.mock("../src/modules/index.js", () => ({
@@ -105,7 +105,7 @@ describe("transaction disambiguation", () => {
       amount: { toString: () => input.amount },
     }))
     transactionService.deleteTransaction.mockResolvedValue(true)
-    userService.getOrCreateTelegramUser.mockResolvedValue({ id: userId })
+    userService.resolveTelegramUser.mockResolvedValue({ id: userId })
   })
 
   it("persists the presented candidate ids in order", async () => {

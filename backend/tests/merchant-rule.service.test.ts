@@ -34,6 +34,15 @@ function createService() {
 }
 
 describe("merchant rule service", () => {
+  it("still finds a rule saved under the bank's name, from before names were cleaned", async () => {
+    const { service, repository } = createService()
+    // As an old rule was stored: the raw name was its own canonical form then.
+    await repository.upsert({ userId: userA, merchantPattern: "blinkmercepvtltd", canonicalMerchant: "BLINKMERCEPVTLTD", categoryId: shoppingId })
+    const ruled = await service.apply(userA, "Blinkit", "BLINKMERCEPVTLTD")
+    expect(ruled.categoryId).toBe(shoppingId)
+    expect(await service.apply(userA, "Blinkit")).toMatchObject({ categoryId: null })
+  })
+
   it("creates, updates, lists, and deletes a rule", async () => {
     const { service } = createService()
 

@@ -1,3 +1,4 @@
+import { env } from "../../config/env.js"
 import { prisma } from "../db/prisma.js"
 
 import { UserRepository } from "./users/user.repository.js"
@@ -32,13 +33,25 @@ import { PendingActionService } from "./pending-actions/pending-action.service.j
 
 import { GoalContributionRepository } from "./goals/goal-contribution.repository.js"
 import { GoalContributionService } from "./goals/goal-contribution.service.js"
+import { AuthRepository } from "./auth/auth.repository.js"
+import { AuthService } from "./auth/auth.service.js"
+import { GoogleOAuthService, createGoogleIdTokenVerifier } from "./auth/google-oauth.service.js"
+import { OAuthStateService } from "./auth/oauth-state.js"
+import { SessionService } from "./auth/session.service.js"
+import { ChannelIdentityRepository } from "./identity/channel-identity.repository.js"
+import { ChannelLinkService } from "./identity/channel-link.service.js"
+import { TelegramLinkService } from "./identity/telegram-link.service.js"
 import { GoalRepository } from "./goals/goal.repository.js"
 import { GoalService } from "./goals/goal.service.js"
 
 import { TelegramUpdateRepository } from "./telegram/telegram.update.repository.js"
 import { ChatMessageRepository } from "./telegram/chat-message.repository.js"
+import { AllowanceService } from "./usage/allowance.service.js"
+import { PlanService } from "./usage/plan.service.js"
+import { UsageReportService } from "./usage/usage-report.js"
 
 const userRepository = new UserRepository(prisma)
+const channelIdentityRepository = new ChannelIdentityRepository(prisma)
 const transactionRepository = new TransactionRepository(prisma)
 const categoryRepository = new CategoryRepository(prisma)
 
@@ -46,7 +59,11 @@ export const telegramUpdateRepository = new TelegramUpdateRepository(prisma)
 
 export const chatMessageRepository = new ChatMessageRepository(prisma)
 
-export const userService = new UserService(userRepository)
+export const userService = new UserService(userRepository, channelIdentityRepository)
+
+export const channelLinkService = new ChannelLinkService(channelIdentityRepository)
+
+export const telegramLinkService = new TelegramLinkService(prisma, env.TELEGRAM_LINK_TTL_MINUTES)
 
 export const transactionService = new TransactionService(transactionRepository)
 
@@ -104,3 +121,36 @@ export const goalContributionService = new GoalContributionService(
 )
 
 export const goalService = new GoalService(goalRepository, goalContributionService)
+
+export const authService = new AuthService(new AuthRepository(prisma))
+
+export const sessionService = new SessionService(prisma, env.AUTH_SESSION_TTL_DAYS)
+
+export const oauthStateService = new OAuthStateService()
+
+export const googleOAuthService =
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI
+    ? new GoogleOAuthService(
+        {
+          clientId: env.GOOGLE_CLIENT_ID,
+          clientSecret: env.GOOGLE_CLIENT_SECRET,
+          redirectUri: env.GOOGLE_REDIRECT_URI,
+        },
+        createGoogleIdTokenVerifier(env.GOOGLE_CLIENT_ID),
+      )
+    : null
+
+/** The free plan's daily allowance of AI uses and photos. */
+export const allowanceService = new AllowanceService(
+  prisma,
+  () => ({ ai: env.FREE_DAILY_AI_USES, photo: env.FREE_DAILY_PHOTOS }),
+  async (userId) => (await preferencesService.find(userId))?.timezone || "Asia/Kolkata",
+)
+
+/** AI spend for the admin page. */
+export const usageReportService = new UsageReportService(prisma, () => ({
+  limits: { ai: env.FREE_DAILY_AI_USES, photo: env.FREE_DAILY_PHOTOS },
+  usdToInr: env.USD_TO_INR,
+}))
+
+export const planService = new PlanService(prisma)

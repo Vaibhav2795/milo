@@ -52,6 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  AiUsage: 'AiUsage',
+  UsageDay: 'UsageDay',
   UserPreference: 'UserPreference',
   Category: 'Category',
   Transaction: 'Transaction',
@@ -61,8 +63,14 @@ export const ModelName = {
   Goal: 'Goal',
   GoalContribution: 'GoalContribution',
   PendingAction: 'PendingAction',
+  Session: 'Session',
+  AuthIdentity: 'AuthIdentity',
+  ChannelIdentity: 'ChannelIdentity',
+  TelegramLinkChallenge: 'TelegramLinkChallenge',
+  Conversation: 'Conversation',
   ChatMessage: 'ChatMessage',
-  TelegramUpdate: 'TelegramUpdate'
+  TelegramUpdate: 'TelegramUpdate',
+  ChatDraft: 'ChatDraft'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -90,11 +98,38 @@ export const UserScalarFieldEnum = {
   language: 'language',
   preferredLanguage: 'preferredLanguage',
   currency: 'currency',
+  plan: 'plan',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const AiUsageScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  feature: 'feature',
+  provider: 'provider',
+  model: 'model',
+  inputTokens: 'inputTokens',
+  outputTokens: 'outputTokens',
+  audioSeconds: 'audioSeconds',
+  costUsd: 'costUsd',
+  createdAt: 'createdAt'
+} as const
+
+export type AiUsageScalarFieldEnum = (typeof AiUsageScalarFieldEnum)[keyof typeof AiUsageScalarFieldEnum]
+
+
+export const UsageDayScalarFieldEnum = {
+  userId: 'userId',
+  day: 'day',
+  aiUses: 'aiUses',
+  photos: 'photos'
+} as const
+
+export type UsageDayScalarFieldEnum = (typeof UsageDayScalarFieldEnum)[keyof typeof UsageDayScalarFieldEnum]
 
 
 export const UserPreferenceScalarFieldEnum = {
@@ -112,9 +147,12 @@ export type UserPreferenceScalarFieldEnum = (typeof UserPreferenceScalarFieldEnu
 
 export const CategoryScalarFieldEnum = {
   id: 'id',
+  userId: 'userId',
   name: 'name',
   slug: 'slug',
   icon: 'icon',
+  glyph: 'glyph',
+  tone: 'tone',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -239,13 +277,82 @@ export const PendingActionScalarFieldEnum = {
 export type PendingActionScalarFieldEnum = (typeof PendingActionScalarFieldEnum)[keyof typeof PendingActionScalarFieldEnum]
 
 
+export const SessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  revokedAt: 'revokedAt'
+} as const
+
+export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
+
+
+export const AuthIdentityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  provider: 'provider',
+  providerAccountId: 'providerAccountId',
+  email: 'email',
+  passwordHash: 'passwordHash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AuthIdentityScalarFieldEnum = (typeof AuthIdentityScalarFieldEnum)[keyof typeof AuthIdentityScalarFieldEnum]
+
+
+export const ChannelIdentityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  channel: 'channel',
+  externalUserId: 'externalUserId',
+  username: 'username',
+  displayName: 'displayName',
+  metadata: 'metadata',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ChannelIdentityScalarFieldEnum = (typeof ChannelIdentityScalarFieldEnum)[keyof typeof ChannelIdentityScalarFieldEnum]
+
+
+export const TelegramLinkChallengeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type TelegramLinkChallengeScalarFieldEnum = (typeof TelegramLinkChallengeScalarFieldEnum)[keyof typeof TelegramLinkChallengeScalarFieldEnum]
+
+
+export const ConversationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  channel: 'channel',
+  externalConversationId: 'externalConversationId',
+  title: 'title',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
+
+
 export const ChatMessageScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  conversationId: 'conversationId',
   source: 'source',
   externalMessageId: 'externalMessageId',
   role: 'role',
   content: 'content',
+  parts: 'parts',
+  language: 'language',
   createdAt: 'createdAt'
 } as const
 
@@ -263,6 +370,20 @@ export const TelegramUpdateScalarFieldEnum = {
 export type TelegramUpdateScalarFieldEnum = (typeof TelegramUpdateScalarFieldEnum)[keyof typeof TelegramUpdateScalarFieldEnum]
 
 
+export const ChatDraftScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  kind: 'kind',
+  status: 'status',
+  payload: 'payload',
+  transactionId: 'transactionId',
+  createdAt: 'createdAt',
+  resolvedAt: 'resolvedAt'
+} as const
+
+export type ChatDraftScalarFieldEnum = (typeof ChatDraftScalarFieldEnum)[keyof typeof ChatDraftScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -276,6 +397,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

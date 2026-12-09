@@ -1,28 +1,16 @@
 import type { FastifyPluginAsync } from "fastify"
 
+import { currentUser, requireAuth } from "../modules/auth/require-auth.js"
 import { PreferencesUserNotFoundError } from "../modules/preferences/preferences.errors.js"
-import {
-  preferencesUserIdQuerySchema,
-  updatePreferencesSchema,
-} from "../modules/preferences/preferences.schema.js"
+import { updatePreferencesSchema } from "../modules/preferences/preferences.schema.js"
 import { preferencesService } from "../modules/index.js"
 
 export const preferencesRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.get("/api/users/preferences", async (request, reply) => {
-    const query = preferencesUserIdQuerySchema.safeParse(request.query)
-
-    if (!query.success) {
-      return reply.status(400).send({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid query parameters",
-          details: query.error.flatten(),
-        },
-      })
-    }
-
     try {
-      const preferences = await preferencesService.getOrCreate(query.data.userId)
+      const preferences = await preferencesService.getOrCreate(currentUser(request).id)
 
       return reply.send({ data: preferences })
     } catch (error) {
@@ -31,18 +19,6 @@ export const preferencesRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.patch("/api/users/preferences", async (request, reply) => {
-    const query = preferencesUserIdQuerySchema.safeParse(request.query)
-
-    if (!query.success) {
-      return reply.status(400).send({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid query parameters",
-          details: query.error.flatten(),
-        },
-      })
-    }
-
     const parsed = updatePreferencesSchema.safeParse(request.body)
 
     if (!parsed.success) {
@@ -56,7 +32,7 @@ export const preferencesRoute: FastifyPluginAsync = async (app) => {
     }
 
     try {
-      const preferences = await preferencesService.update(query.data.userId, parsed.data)
+      const preferences = await preferencesService.update(currentUser(request).id, parsed.data)
 
       return reply.send({ data: preferences })
     } catch (error) {

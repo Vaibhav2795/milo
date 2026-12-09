@@ -54,7 +54,7 @@ function isUpiSms(text: string): boolean {
 }
 
 function transactionType(text: string): ParsedBankTransaction["type"] | null {
-  if (/\b(?:credited|upi credit)\b/i.test(text)) {
+  if (/\b(?:credited|upi credit|received)\b/i.test(text)) {
     return "INCOME"
   }
 

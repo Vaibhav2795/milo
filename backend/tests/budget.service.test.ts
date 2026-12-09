@@ -105,7 +105,7 @@ describe("BudgetService", () => {
     delete: ReturnType<typeof vi.fn>
   }
   let categoryService: {
-    getCategoryById: ReturnType<typeof vi.fn>
+    findForUser: ReturnType<typeof vi.fn>
   }
   let transactionRepository: {
     sumExpensesInRange: ReturnType<typeof vi.fn>
@@ -121,7 +121,7 @@ describe("BudgetService", () => {
       delete: vi.fn(),
     }
     categoryService = {
-      getCategoryById: vi.fn().mockResolvedValue({
+      findForUser: vi.fn().mockResolvedValue({
         id: categoryId,
         name: "Food",
       }),

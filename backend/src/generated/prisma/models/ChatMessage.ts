@@ -27,30 +27,37 @@ export type AggregateChatMessage = {
 export type ChatMessageMinAggregateOutputType = {
   id: string | null
   userId: string | null
+  conversationId: string | null
   source: $Enums.ChatSource | null
   externalMessageId: string | null
   role: $Enums.ChatRole | null
   content: string | null
+  language: string | null
   createdAt: Date | null
 }
 
 export type ChatMessageMaxAggregateOutputType = {
   id: string | null
   userId: string | null
+  conversationId: string | null
   source: $Enums.ChatSource | null
   externalMessageId: string | null
   role: $Enums.ChatRole | null
   content: string | null
+  language: string | null
   createdAt: Date | null
 }
 
 export type ChatMessageCountAggregateOutputType = {
   id: number
   userId: number
+  conversationId: number
   source: number
   externalMessageId: number
   role: number
   content: number
+  parts: number
+  language: number
   createdAt: number
   _all: number
 }
@@ -59,30 +66,37 @@ export type ChatMessageCountAggregateOutputType = {
 export type ChatMessageMinAggregateInputType = {
   id?: true
   userId?: true
+  conversationId?: true
   source?: true
   externalMessageId?: true
   role?: true
   content?: true
+  language?: true
   createdAt?: true
 }
 
 export type ChatMessageMaxAggregateInputType = {
   id?: true
   userId?: true
+  conversationId?: true
   source?: true
   externalMessageId?: true
   role?: true
   content?: true
+  language?: true
   createdAt?: true
 }
 
 export type ChatMessageCountAggregateInputType = {
   id?: true
   userId?: true
+  conversationId?: true
   source?: true
   externalMessageId?: true
   role?: true
   content?: true
+  parts?: true
+  language?: true
   createdAt?: true
   _all?: true
 }
@@ -162,10 +176,13 @@ export type ChatMessageGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 export type ChatMessageGroupByOutputType = {
   id: string
   userId: string
+  conversationId: string | null
   source: $Enums.ChatSource
   externalMessageId: string | null
   role: $Enums.ChatRole
   content: string
+  parts: runtime.JsonValue | null
+  language: string | null
   createdAt: Date
   _count: ChatMessageCountAggregateOutputType | null
   _min: ChatMessageMinAggregateOutputType | null
@@ -193,23 +210,31 @@ export type ChatMessageWhereInput = {
   NOT?: Prisma.ChatMessageWhereInput | Prisma.ChatMessageWhereInput[]
   id?: Prisma.UuidFilter<"ChatMessage"> | string
   userId?: Prisma.UuidFilter<"ChatMessage"> | string
+  conversationId?: Prisma.UuidNullableFilter<"ChatMessage"> | string | null
   source?: Prisma.EnumChatSourceFilter<"ChatMessage"> | $Enums.ChatSource
   externalMessageId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   role?: Prisma.EnumChatRoleFilter<"ChatMessage"> | $Enums.ChatRole
   content?: Prisma.StringFilter<"ChatMessage"> | string
+  parts?: Prisma.JsonNullableFilter<"ChatMessage">
+  language?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  conversation?: Prisma.XOR<Prisma.ConversationNullableScalarRelationFilter, Prisma.ConversationWhereInput> | null
 }
 
 export type ChatMessageOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrder
   externalMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  parts?: Prisma.SortOrderInput | Prisma.SortOrder
+  language?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  conversation?: Prisma.ConversationOrderByWithRelationInput
 }
 
 export type ChatMessageWhereUniqueInput = Prisma.AtLeast<{
@@ -219,21 +244,28 @@ export type ChatMessageWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.ChatMessageWhereInput[]
   NOT?: Prisma.ChatMessageWhereInput | Prisma.ChatMessageWhereInput[]
   userId?: Prisma.UuidFilter<"ChatMessage"> | string
+  conversationId?: Prisma.UuidNullableFilter<"ChatMessage"> | string | null
   source?: Prisma.EnumChatSourceFilter<"ChatMessage"> | $Enums.ChatSource
   externalMessageId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   role?: Prisma.EnumChatRoleFilter<"ChatMessage"> | $Enums.ChatRole
   content?: Prisma.StringFilter<"ChatMessage"> | string
+  parts?: Prisma.JsonNullableFilter<"ChatMessage">
+  language?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  conversation?: Prisma.XOR<Prisma.ConversationNullableScalarRelationFilter, Prisma.ConversationWhereInput> | null
 }, "id" | "source_externalMessageId">
 
 export type ChatMessageOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrderInput | Prisma.SortOrder
   source?: Prisma.SortOrder
   externalMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  parts?: Prisma.SortOrderInput | Prisma.SortOrder
+  language?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ChatMessageCountOrderByAggregateInput
   _max?: Prisma.ChatMessageMaxOrderByAggregateInput
@@ -246,10 +278,13 @@ export type ChatMessageScalarWhereWithAggregatesInput = {
   NOT?: Prisma.ChatMessageScalarWhereWithAggregatesInput | Prisma.ChatMessageScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"ChatMessage"> | string
   userId?: Prisma.UuidWithAggregatesFilter<"ChatMessage"> | string
+  conversationId?: Prisma.UuidNullableWithAggregatesFilter<"ChatMessage"> | string | null
   source?: Prisma.EnumChatSourceWithAggregatesFilter<"ChatMessage"> | $Enums.ChatSource
   externalMessageId?: Prisma.StringNullableWithAggregatesFilter<"ChatMessage"> | string | null
   role?: Prisma.EnumChatRoleWithAggregatesFilter<"ChatMessage"> | $Enums.ChatRole
   content?: Prisma.StringWithAggregatesFilter<"ChatMessage"> | string
+  parts?: Prisma.JsonNullableWithAggregatesFilter<"ChatMessage">
+  language?: Prisma.StringNullableWithAggregatesFilter<"ChatMessage"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ChatMessage"> | Date | string
 }
 
@@ -259,17 +294,23 @@ export type ChatMessageCreateInput = {
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutChatMessagesInput
+  conversation?: Prisma.ConversationCreateNestedOneWithoutMessagesInput
 }
 
 export type ChatMessageUncheckedCreateInput = {
   id?: string
   userId: string
+  conversationId?: string | null
   source: $Enums.ChatSource
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
 }
 
@@ -279,27 +320,36 @@ export type ChatMessageUpdateInput = {
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutChatMessagesNestedInput
+  conversation?: Prisma.ConversationUpdateOneWithoutMessagesNestedInput
 }
 
 export type ChatMessageUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ChatMessageCreateManyInput = {
   id?: string
   userId: string
+  conversationId?: string | null
   source: $Enums.ChatSource
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
 }
 
@@ -309,16 +359,21 @@ export type ChatMessageUpdateManyMutationInput = {
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ChatMessageUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -340,30 +395,37 @@ export type ChatMessageSourceExternalMessageIdCompoundUniqueInput = {
 export type ChatMessageCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   externalMessageId?: Prisma.SortOrder
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  parts?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type ChatMessageMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   externalMessageId?: Prisma.SortOrder
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
 export type ChatMessageMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  conversationId?: Prisma.SortOrder
   source?: Prisma.SortOrder
   externalMessageId?: Prisma.SortOrder
   role?: Prisma.SortOrder
   content?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -409,6 +471,48 @@ export type ChatMessageUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
 }
 
+export type ChatMessageCreateNestedManyWithoutConversationInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput> | Prisma.ChatMessageCreateWithoutConversationInput[] | Prisma.ChatMessageUncheckedCreateWithoutConversationInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutConversationInput | Prisma.ChatMessageCreateOrConnectWithoutConversationInput[]
+  createMany?: Prisma.ChatMessageCreateManyConversationInputEnvelope
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+}
+
+export type ChatMessageUncheckedCreateNestedManyWithoutConversationInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput> | Prisma.ChatMessageCreateWithoutConversationInput[] | Prisma.ChatMessageUncheckedCreateWithoutConversationInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutConversationInput | Prisma.ChatMessageCreateOrConnectWithoutConversationInput[]
+  createMany?: Prisma.ChatMessageCreateManyConversationInputEnvelope
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+}
+
+export type ChatMessageUpdateManyWithoutConversationNestedInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput> | Prisma.ChatMessageCreateWithoutConversationInput[] | Prisma.ChatMessageUncheckedCreateWithoutConversationInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutConversationInput | Prisma.ChatMessageCreateOrConnectWithoutConversationInput[]
+  upsert?: Prisma.ChatMessageUpsertWithWhereUniqueWithoutConversationInput | Prisma.ChatMessageUpsertWithWhereUniqueWithoutConversationInput[]
+  createMany?: Prisma.ChatMessageCreateManyConversationInputEnvelope
+  set?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  disconnect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  delete?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  update?: Prisma.ChatMessageUpdateWithWhereUniqueWithoutConversationInput | Prisma.ChatMessageUpdateWithWhereUniqueWithoutConversationInput[]
+  updateMany?: Prisma.ChatMessageUpdateManyWithWhereWithoutConversationInput | Prisma.ChatMessageUpdateManyWithWhereWithoutConversationInput[]
+  deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
+}
+
+export type ChatMessageUncheckedUpdateManyWithoutConversationNestedInput = {
+  create?: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput> | Prisma.ChatMessageCreateWithoutConversationInput[] | Prisma.ChatMessageUncheckedCreateWithoutConversationInput[]
+  connectOrCreate?: Prisma.ChatMessageCreateOrConnectWithoutConversationInput | Prisma.ChatMessageCreateOrConnectWithoutConversationInput[]
+  upsert?: Prisma.ChatMessageUpsertWithWhereUniqueWithoutConversationInput | Prisma.ChatMessageUpsertWithWhereUniqueWithoutConversationInput[]
+  createMany?: Prisma.ChatMessageCreateManyConversationInputEnvelope
+  set?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  disconnect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  delete?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  connect?: Prisma.ChatMessageWhereUniqueInput | Prisma.ChatMessageWhereUniqueInput[]
+  update?: Prisma.ChatMessageUpdateWithWhereUniqueWithoutConversationInput | Prisma.ChatMessageUpdateWithWhereUniqueWithoutConversationInput[]
+  updateMany?: Prisma.ChatMessageUpdateManyWithWhereWithoutConversationInput | Prisma.ChatMessageUpdateManyWithWhereWithoutConversationInput[]
+  deleteMany?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
+}
+
 export type EnumChatSourceFieldUpdateOperationsInput = {
   set?: $Enums.ChatSource
 }
@@ -423,15 +527,21 @@ export type ChatMessageCreateWithoutUserInput = {
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
+  conversation?: Prisma.ConversationCreateNestedOneWithoutMessagesInput
 }
 
 export type ChatMessageUncheckedCreateWithoutUserInput = {
   id?: string
+  conversationId?: string | null
   source: $Enums.ChatSource
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
 }
 
@@ -467,19 +577,75 @@ export type ChatMessageScalarWhereInput = {
   NOT?: Prisma.ChatMessageScalarWhereInput | Prisma.ChatMessageScalarWhereInput[]
   id?: Prisma.UuidFilter<"ChatMessage"> | string
   userId?: Prisma.UuidFilter<"ChatMessage"> | string
+  conversationId?: Prisma.UuidNullableFilter<"ChatMessage"> | string | null
   source?: Prisma.EnumChatSourceFilter<"ChatMessage"> | $Enums.ChatSource
   externalMessageId?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   role?: Prisma.EnumChatRoleFilter<"ChatMessage"> | $Enums.ChatRole
   content?: Prisma.StringFilter<"ChatMessage"> | string
+  parts?: Prisma.JsonNullableFilter<"ChatMessage">
+  language?: Prisma.StringNullableFilter<"ChatMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ChatMessage"> | Date | string
 }
 
-export type ChatMessageCreateManyUserInput = {
+export type ChatMessageCreateWithoutConversationInput = {
   id?: string
   source: $Enums.ChatSource
   externalMessageId?: string | null
   role: $Enums.ChatRole
   content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutChatMessagesInput
+}
+
+export type ChatMessageUncheckedCreateWithoutConversationInput = {
+  id?: string
+  userId: string
+  source: $Enums.ChatSource
+  externalMessageId?: string | null
+  role: $Enums.ChatRole
+  content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
+  createdAt?: Date | string
+}
+
+export type ChatMessageCreateOrConnectWithoutConversationInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput>
+}
+
+export type ChatMessageCreateManyConversationInputEnvelope = {
+  data: Prisma.ChatMessageCreateManyConversationInput | Prisma.ChatMessageCreateManyConversationInput[]
+  skipDuplicates?: boolean
+}
+
+export type ChatMessageUpsertWithWhereUniqueWithoutConversationInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  update: Prisma.XOR<Prisma.ChatMessageUpdateWithoutConversationInput, Prisma.ChatMessageUncheckedUpdateWithoutConversationInput>
+  create: Prisma.XOR<Prisma.ChatMessageCreateWithoutConversationInput, Prisma.ChatMessageUncheckedCreateWithoutConversationInput>
+}
+
+export type ChatMessageUpdateWithWhereUniqueWithoutConversationInput = {
+  where: Prisma.ChatMessageWhereUniqueInput
+  data: Prisma.XOR<Prisma.ChatMessageUpdateWithoutConversationInput, Prisma.ChatMessageUncheckedUpdateWithoutConversationInput>
+}
+
+export type ChatMessageUpdateManyWithWhereWithoutConversationInput = {
+  where: Prisma.ChatMessageScalarWhereInput
+  data: Prisma.XOR<Prisma.ChatMessageUpdateManyMutationInput, Prisma.ChatMessageUncheckedUpdateManyWithoutConversationInput>
+}
+
+export type ChatMessageCreateManyUserInput = {
+  id?: string
+  conversationId?: string | null
+  source: $Enums.ChatSource
+  externalMessageId?: string | null
+  role: $Enums.ChatRole
+  content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
   createdAt?: Date | string
 }
 
@@ -489,24 +655,81 @@ export type ChatMessageUpdateWithoutUserInput = {
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  conversation?: Prisma.ConversationUpdateOneWithoutMessagesNestedInput
 }
 
 export type ChatMessageUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type ChatMessageUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  conversationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
   externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
   content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ChatMessageCreateManyConversationInput = {
+  id?: string
+  userId: string
+  source: $Enums.ChatSource
+  externalMessageId?: string | null
+  role: $Enums.ChatRole
+  content: string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: string | null
+  createdAt?: Date | string
+}
+
+export type ChatMessageUpdateWithoutConversationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
+  externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutChatMessagesNestedInput
+}
+
+export type ChatMessageUncheckedUpdateWithoutConversationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
+  externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ChatMessageUncheckedUpdateManyWithoutConversationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  source?: Prisma.EnumChatSourceFieldUpdateOperationsInput | $Enums.ChatSource
+  externalMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumChatRoleFieldUpdateOperationsInput | $Enums.ChatRole
+  content?: Prisma.StringFieldUpdateOperationsInput | string
+  parts?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  language?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -515,69 +738,97 @@ export type ChatMessageUncheckedUpdateManyWithoutUserInput = {
 export type ChatMessageSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  conversationId?: boolean
   source?: boolean
   externalMessageId?: boolean
   role?: boolean
   content?: boolean
+  parts?: boolean
+  language?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  conversationId?: boolean
   source?: boolean
   externalMessageId?: boolean
   role?: boolean
   content?: boolean
+  parts?: boolean
+  language?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
+  conversationId?: boolean
   source?: boolean
   externalMessageId?: boolean
   role?: boolean
   content?: boolean
+  parts?: boolean
+  language?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }, ExtArgs["result"]["chatMessage"]>
 
 export type ChatMessageSelectScalar = {
   id?: boolean
   userId?: boolean
+  conversationId?: boolean
   source?: boolean
   externalMessageId?: boolean
   role?: boolean
   content?: boolean
+  parts?: boolean
+  language?: boolean
   createdAt?: boolean
 }
 
-export type ChatMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "source" | "externalMessageId" | "role" | "content" | "createdAt", ExtArgs["result"]["chatMessage"]>
+export type ChatMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "conversationId" | "source" | "externalMessageId" | "role" | "content" | "parts" | "language" | "createdAt", ExtArgs["result"]["chatMessage"]>
 export type ChatMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }
 export type ChatMessageIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }
 export type ChatMessageIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  conversation?: boolean | Prisma.ChatMessage$conversationArgs<ExtArgs>
 }
 
 export type $ChatMessagePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "ChatMessage"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    conversation: Prisma.$ConversationPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     userId: string
+    conversationId: string | null
     source: $Enums.ChatSource
     externalMessageId: string | null
     role: $Enums.ChatRole
     content: string
+    /**
+     * Structured pieces of an assistant reply (cards, draft references). Null for plain text.
+     */
+    parts: runtime.JsonValue | null
+    /**
+     * The language Milo replied in (ENGLISH, HINDI, HINGLISH), so cards can use it too. Null on user messages and older replies.
+     */
+    language: string | null
     createdAt: Date
   }, ExtArgs["result"]["chatMessage"]>
   composites: {}
@@ -974,6 +1225,7 @@ readonly fields: ChatMessageFieldRefs;
 export interface Prisma__ChatMessageClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  conversation<T extends Prisma.ChatMessage$conversationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ChatMessage$conversationArgs<ExtArgs>>): Prisma.Prisma__ConversationClient<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1005,10 +1257,13 @@ export interface Prisma__ChatMessageClient<T, Null = never, ExtArgs extends runt
 export interface ChatMessageFieldRefs {
   readonly id: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly userId: Prisma.FieldRef<"ChatMessage", 'String'>
+  readonly conversationId: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly source: Prisma.FieldRef<"ChatMessage", 'ChatSource'>
   readonly externalMessageId: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly role: Prisma.FieldRef<"ChatMessage", 'ChatRole'>
   readonly content: Prisma.FieldRef<"ChatMessage", 'String'>
+  readonly parts: Prisma.FieldRef<"ChatMessage", 'Json'>
+  readonly language: Prisma.FieldRef<"ChatMessage", 'String'>
   readonly createdAt: Prisma.FieldRef<"ChatMessage", 'DateTime'>
 }
     
@@ -1408,6 +1663,25 @@ export type ChatMessageDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many ChatMessages to delete.
    */
   limit?: number
+}
+
+/**
+ * ChatMessage.conversation
+ */
+export type ChatMessage$conversationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Conversation
+   */
+  select?: Prisma.ConversationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Conversation
+   */
+  omit?: Prisma.ConversationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConversationInclude<ExtArgs> | null
+  where?: Prisma.ConversationWhereInput
 }
 
 /**

@@ -47,6 +47,7 @@ import {
   updateTransactionReply,
 } from "./transaction-correction.js"
 import type { TelegramMessage } from "./telegram.types.js"
+import { toInbound, type InboundMessage } from "../chat/inbound-message.js"
 
 type TransactionDraft = {
   type: CreateTransactionIntent["type"]
@@ -60,10 +61,12 @@ export async function handleIntent(
   intent: RoutedIntent,
   context: {
     userId: string
-    message: TelegramMessage
+    message: TelegramMessage | InboundMessage
     aiEnabled: boolean
   },
 ): Promise<string> {
+  const message = toInbound(context.message)
+
   switch (intent.intent) {
     case "START":
       return [
@@ -81,10 +84,10 @@ export async function handleIntent(
       ].join("\n")
 
     case "CREATE_TRANSACTION":
-      return createTransactionReply(intent, context.userId, context.message)
+      return createTransactionReply(intent, context.userId, message)
 
     case "CREATE_TRANSACTIONS":
-      return createTransactionsReply(intent, context.userId, context.message)
+      return createTransactionsReply(intent, context.userId, message)
 
     case "GET_SUMMARY": {
       const now = new Date()
@@ -127,10 +130,10 @@ export async function handleIntent(
       return deleteRecurringReply(intent, context.userId)
 
     case "UPDATE_TRANSACTION":
-      return updateTransactionReply(intent, context.userId, String(context.message.chat.id))
+      return updateTransactionReply(intent, context.userId, message.chatKey)
 
     case "DELETE_TRANSACTION":
-      return deleteTransactionReply(intent, context.userId, String(context.message.chat.id))
+      return deleteTransactionReply(intent, context.userId, message.chatKey)
 
     case "CREATE_MERCHANT_RULE":
       return createMerchantRuleReply(intent, context.userId)
@@ -148,31 +151,31 @@ export async function handleIntent(
       return listInsightsReply(intent.language, context.userId)
 
     case "CREATE_GOAL":
-      return createGoalReply(intent, context.userId, String(context.message.chat.id), context.message.text)
+      return createGoalReply(intent, context.userId, message.chatKey, message.text)
 
     case "GET_GOALS":
       return listGoalsReply(intent, context.userId)
 
     case "GET_GOAL":
-      return showGoalReply(intent, context.userId, String(context.message.chat.id))
+      return showGoalReply(intent, context.userId, message.chatKey)
 
     case "UPDATE_GOAL":
-      return updateGoalReply(intent, context.userId, String(context.message.chat.id))
+      return updateGoalReply(intent, context.userId, message.chatKey)
 
     case "DELETE_GOAL":
-      return deleteGoalReply(intent, context.userId, String(context.message.chat.id))
+      return deleteGoalReply(intent, context.userId, message.chatKey)
 
     case "CREATE_GOAL_CONTRIBUTION":
-      return createContributionReply(intent, context.userId, String(context.message.chat.id))
+      return createContributionReply(intent, context.userId, message.chatKey)
 
     case "GET_GOAL_PROGRESS":
-      return progressReply(intent, context.userId, String(context.message.chat.id))
+      return progressReply(intent, context.userId, message.chatKey)
 
     case "GET_GOAL_CONTRIBUTIONS":
-      return contributionsReply(intent, context.userId, String(context.message.chat.id))
+      return contributionsReply(intent, context.userId, message.chatKey)
 
     case "DELETE_GOAL_CONTRIBUTION":
-      return deleteContributionReply(intent, context.userId, String(context.message.chat.id))
+      return deleteContributionReply(intent, context.userId, message.chatKey)
 
     case "UNKNOWN":
       return unknownReply(intent.source, context.aiEnabled)
@@ -534,7 +537,7 @@ function formatQueryInr(amount: string): string {
 async function createTransactionReply(
   intent: CreateTransactionIntent,
   userId: string,
-  message: TelegramMessage,
+  message: InboundMessage,
 ): Promise<string> {
   const transaction = await createTransactionFromDraft(intent, userId, message)
   const label = intent.merchant?.trim() || "Unknown"
@@ -575,7 +578,7 @@ async function createTransactionReply(
 async function createTransactionsReply(
   intent: CreateTransactionsIntent,
   userId: string,
-  message: TelegramMessage,
+  message: InboundMessage,
 ): Promise<string> {
   const language = await replyLanguage(userId, intent.language)
   const created = []
@@ -604,10 +607,10 @@ async function createTransactionsReply(
 async function createTransactionFromDraft(
   draft: TransactionDraft,
   userId: string,
-  message: TelegramMessage,
+  message: InboundMessage,
 ) {
   const normalizedMerchant = normalizeMerchant(draft.merchant) ?? (draft.merchant?.trim() || null)
-  const ruled = await merchantRuleService.apply(userId, normalizedMerchant)
+  const ruled = await merchantRuleService.apply(userId, normalizedMerchant, draft.merchant)
   const merchant = ruled.merchant
   const category = ruled.categoryId
     ? await categoryService.getCategoryById(ruled.categoryId)
@@ -620,8 +623,8 @@ async function createTransactionFromDraft(
     merchant,
     currency: draft.currency,
     categoryId: category?.id ?? null,
-    source: "TELEGRAM",
-    sourceMessageId: String(message.message_id),
+    source: message.channel,
+    sourceMessageId: message.messageId,
     rawInput: message.text,
     transactionDate: resolveTransactionDate(draft, message),
   })
@@ -1359,10 +1362,10 @@ function categoryEmoji(categoryName: string | null | undefined): string {
 
 function resolveTransactionDate(
   draft: Pick<TransactionDraft, "transactionDate">,
-  message: TelegramMessage,
+  message: InboundMessage,
 ): Date {
   if (!draft.transactionDate) {
-    return new Date(message.date * 1000)
+    return message.sentAt
   }
 
   return new Date(draft.transactionDate)

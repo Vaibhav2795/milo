@@ -1,8 +1,25 @@
 import { buildApp } from "./app.js"
 import { env } from "../config/env.js"
 import { prisma } from "./db/prisma.js"
+import { setAiUsageSink } from "./modules/usage/ai-usage.js"
 
 const app = buildApp()
+
+// Every AI call is written down with what it cost, for the admin page.
+setAiUsageSink((entry) =>
+  prisma.aiUsage.create({
+    data: {
+      userId: entry.userId,
+      feature: entry.feature,
+      provider: entry.provider,
+      model: entry.model,
+      inputTokens: entry.inputTokens,
+      outputTokens: entry.outputTokens,
+      audioSeconds: entry.audioSeconds,
+      costUsd: entry.costUsd === null ? null : entry.costUsd.toFixed(8),
+    },
+  }),
+)
 
 async function start() {
   try {

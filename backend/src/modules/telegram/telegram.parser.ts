@@ -8,6 +8,7 @@ const KNOWN_COMMANDS = new Set([
   "insights",
   "goals",
   "goal",
+  "link",
 ])
 
 export function isKnownCommand(input: string): boolean {
@@ -60,6 +61,24 @@ export type ParsedCommand =
   | {
       type: "UNKNOWN"
     }
+
+export type ParsedLinkCommand = { kind: "token"; token: string } | { kind: "invalid" }
+
+export function parseLinkCommand(input: string): ParsedLinkCommand | null {
+  const match = input.trim().match(/^\/link(?:@[a-z0-9_]+)?(?:\s+(\S+))?\s*$/i)
+
+  if (!match) {
+    return null
+  }
+
+  const token = match[1]
+
+  if (!token) {
+    return { kind: "invalid" }
+  }
+
+  return { kind: "token", token }
+}
 
 export function parseCommand(input: string): ParsedCommand {
   const text = input.trim()

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { withSessionCookie } from "./with-session.js"
 import { Prisma } from "../src/generated/prisma/client.js"
 
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
@@ -18,7 +20,7 @@ const { recurringTransactionService, userService, categoryService } = vi.hoisted
     getUserById: vi.fn(),
   },
   categoryService: {
-    getCategoryById: vi.fn(),
+    findForUser: vi.fn(),
   },
 }))
 
@@ -35,6 +37,12 @@ vi.mock("../src/modules/index.js", () => ({
   insightsService: {},
   preferencesService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -95,13 +103,13 @@ describe("recurring transaction routes", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {
     vi.clearAllMocks()
     userService.getUserById.mockResolvedValue({ id: userId })
-    categoryService.getCategoryById.mockResolvedValue({
+    categoryService.findForUser.mockResolvedValue({
       id: categoryId,
       name: "Rent & Housing",
     })
@@ -254,13 +262,16 @@ describe("recurring transaction routes", () => {
     expect(response.statusCode).toBe(204)
   })
 
-  it("rejects an invalid user id", async () => {
+  it("ignores an invalid client user id", async () => {
     const response = await app.inject({
       method: "GET",
       url: "/api/recurring-transactions?userId=not-a-uuid",
     })
 
-    expect(response.statusCode).toBe(400)
+    expect(response.statusCode).toBe(200)
+    expect(recurringTransactionService.getRecurringTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ userId }),
+    )
   })
 
   it("rejects an invalid recurring transaction id", async () => {
@@ -297,7 +308,7 @@ describe("recurring transaction routes", () => {
   })
 
   it("returns 404 when the category is missing", async () => {
-    categoryService.getCategoryById.mockResolvedValue(null)
+    categoryService.findForUser.mockResolvedValue(null)
 
     const response = await app.inject({
       method: "POST",
@@ -332,7 +343,7 @@ describe("recurring transaction routes", () => {
 
     expect(response.statusCode).toBe(404)
     expect(recurringTransactionService.getRecurringTransactionById).toHaveBeenCalledWith(
-      otherUserId,
+      userId,
       recurringId,
     )
   })

@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from "fastify"
 
+import { currentUser, requireAuth } from "../modules/auth/require-auth.js"
 import { budgetService } from "../modules/index.js"
 import {
   BudgetCategoryNotFoundError,
@@ -12,9 +13,13 @@ import {
   updateBudgetSchema,
 } from "../modules/budgets/budget.schemas.js"
 
+const ownerQuerySchema = budgetUserIdQuerySchema.omit({ userId: true })
+
 export const budgetsRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.get("/api/budgets", async (request, reply) => {
-    const query = budgetUserIdQuerySchema.safeParse(request.query)
+    const query = ownerQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return reply.status(400).send({
@@ -26,7 +31,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const budgets = await budgetService.getBudgets(query.data.userId)
+    const budgets = await budgetService.getBudgets(currentUser(request).id)
 
     return reply.send({
       data: budgets,
@@ -35,7 +40,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
 
   app.get("/api/budgets/:id", async (request, reply) => {
     const params = budgetIdParamsSchema.safeParse(request.params)
-    const query = budgetUserIdQuerySchema.safeParse(request.query)
+    const query = ownerQuerySchema.safeParse(request.query)
 
     if (!params.success || !query.success) {
       return reply.status(400).send({
@@ -51,7 +56,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
     }
 
     const budget = await budgetService.getBudgetById(
-      query.data.userId,
+      currentUser(request).id,
       params.data.id,
     )
 
@@ -70,7 +75,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.post("/api/budgets", async (request, reply) => {
-    const query = budgetUserIdQuerySchema.safeParse(request.query)
+    const query = ownerQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return reply.status(400).send({
@@ -96,7 +101,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
 
     try {
       const budget = await budgetService.createBudget({
-        userId: query.data.userId,
+        userId: currentUser(request).id,
         categoryId: parsed.data.categoryId,
         amount: parsed.data.amount,
         currency: parsed.data.currency,
@@ -115,7 +120,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
 
   app.patch("/api/budgets/:id", async (request, reply) => {
     const params = budgetIdParamsSchema.safeParse(request.params)
-    const query = budgetUserIdQuerySchema.safeParse(request.query)
+    const query = ownerQuerySchema.safeParse(request.query)
 
     if (!params.success || !query.success) {
       return reply.status(400).send({
@@ -144,7 +149,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
 
     try {
       const budget = await budgetService.updateBudget(
-        query.data.userId,
+        currentUser(request).id,
         params.data.id,
         {
           categoryId: parsed.data.categoryId,
@@ -179,7 +184,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
 
   app.delete("/api/budgets/:id", async (request, reply) => {
     const params = budgetIdParamsSchema.safeParse(request.params)
-    const query = budgetUserIdQuerySchema.safeParse(request.query)
+    const query = ownerQuerySchema.safeParse(request.query)
 
     if (!params.success || !query.success) {
       return reply.status(400).send({
@@ -195,7 +200,7 @@ export const budgetsRoute: FastifyPluginAsync = async (app) => {
     }
 
     const deleted = await budgetService.deleteBudget(
-      query.data.userId,
+      currentUser(request).id,
       params.data.id,
     )
 

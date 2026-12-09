@@ -1,0 +1,10 @@
+{
+  "description": "Manage your finances effortlessly with an AI-powered dashboard that tracks spending, budgets, and insights tailored for personal finance in India.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

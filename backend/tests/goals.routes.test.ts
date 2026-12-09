@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { withSessionCookie } from "./with-session.js"
+
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
 const otherUserId = "b8e1c2d3-4f56-4789-a012-3456789abcde"
 const goalId = "11111111-1111-4111-8111-111111111111"
@@ -36,6 +38,12 @@ vi.mock("../src/modules/index.js", () => ({
   categoryService: {},
   budgetService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -67,7 +75,7 @@ describe("goal routes", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {
@@ -148,7 +156,7 @@ describe("goal routes", () => {
 
     expect(found.statusCode).toBe(200)
     expect(missing.statusCode).toBe(404)
-    expect(goalService.getGoalWithProgress).toHaveBeenLastCalledWith(otherUserId, goalId)
+    expect(goalService.getGoalWithProgress).toHaveBeenLastCalledWith(userId, goalId)
   })
 
   it("updates a goal and rejects a bad body", async () => {

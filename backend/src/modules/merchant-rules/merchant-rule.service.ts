@@ -39,12 +39,21 @@ export class MerchantRuleService {
     return this.merchantRuleRepository.deleteByPattern(userId, merchantPattern)
   }
 
-  async apply(userId: string, merchant: string | null) {
+  /**
+   * The user's rule for this merchant, if any. `raw` is the name before it was
+   * cleaned: a rule saved under the bank's name ("BLINKMERCEPVTLTD") before
+   * names were cleaned still matches.
+   */
+  async apply(userId: string, merchant: string | null, raw?: string | null) {
     if (!merchant) {
       return { merchant: null, categoryId: null as string | null }
     }
 
-    const rule = await this.merchantRuleRepository.findByPattern(userId, patternKey(merchant))
+    let rule = await this.merchantRuleRepository.findByPattern(userId, patternKey(merchant))
+    const rawKey = raw ? patternKey(raw) : ""
+    if (!rule && rawKey && rawKey !== patternKey(merchant)) {
+      rule = await this.merchantRuleRepository.findByPattern(userId, rawKey)
+    }
 
     if (!rule) {
       return { merchant, categoryId: null as string | null }

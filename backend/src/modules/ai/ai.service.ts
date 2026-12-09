@@ -129,7 +129,9 @@ Goal rules:
 - "How much more do I need for my car?", "How much is left for my car goal?", "How far am I from my car goal?", "How am I doing with my car goal?", and "Car goal progress" are GET_GOAL_PROGRESS. goalName is the purpose, such as Car. Do not calculate the remaining amount.
 - "Show my car contributions", "Show contributions for my car", and "List my car goal contributions" are GET_GOAL_CONTRIBUTIONS.
 - "Show my car goal", "Show my MacBook goal", and "What is my car goal?" are GET_GOAL. goalName is Car or MacBook, not the whole sentence.
-- "Update my car goal to 5 lakh", "Change my car goal to 6 lakh", "Make my car goal 5 lakh", and "Increase my car goal to 7 lakh" are UPDATE_GOAL. Set only targetAmount. Do not clear the name or deadline.
+- "Update my car goal to 5 lakh", "Change my car goal to 6 lakh", "Make my car goal 5 lakh", "Set my car goal to 5 lakh", and "Increase my car goal to 7 lakh" are UPDATE_GOAL. Set only targetAmount. Do not clear the name or deadline. The goal name must be the existing goal, such as Car in "my car goal".
+- "set my goal to buy a car", "set my goal for a car", "I want my goal to be buying a car", and "make my goal buying a car" are CREATE_GOAL. name is the purpose, such as Car. targetAmount is null when no amount is given. They are not UPDATE_GOAL.
+- "change my goal to buy a car" and "update my goal" without a named existing goal and without a new target, deadline, or name are UPDATE_GOAL with goalName null and empty changes. Do not invent a goal name from "buy a car".
 - "Change my car goal deadline to December 2027" is UPDATE_GOAL with only targetDate. "Rename my car goal to New Car" is UPDATE_GOAL with only the new name.
 - "Delete my car goal", "Remove my car goal", and "Delete my MacBook goal" are DELETE_GOAL. goalName is Car or MacBook. Do not return GET_GOALS.
 - "I spent ₹20,000 on a bike" and "I paid ₹20,000 at the bike shop" are CREATE_TRANSACTION, not a goal contribution.
@@ -170,6 +172,11 @@ Goal rules:
 "Create a car goal for 5 lakh" -> {"intent":"CREATE_GOAL","language":"ENGLISH","goal":{"name":"Car","targetAmount":"500000","currency":"INR","targetDate":null}}
 "I saved 50k for my car" -> {"intent":"CREATE_GOAL_CONTRIBUTION","language":"ENGLISH","goalId":null,"goalName":"Car","amount":"50000","note":null}
 "Set my car goal to 5 lakh" -> {"intent":"UPDATE_GOAL","language":"ENGLISH","goalId":null,"goalName":"Car","changes":{"targetAmount":"500000"}}
+"set my goal to buy a car" -> {"intent":"CREATE_GOAL","language":"ENGLISH","goal":{"name":"Car","targetAmount":null,"currency":"INR","targetDate":null}}
+"set my goal for a car" -> {"intent":"CREATE_GOAL","language":"ENGLISH","goal":{"name":"Car","targetAmount":null,"currency":"INR","targetDate":null}}
+"I want my goal to be buying a car" -> {"intent":"CREATE_GOAL","language":"ENGLISH","goal":{"name":"Car","targetAmount":null,"currency":"INR","targetDate":null}}
+"make my goal buying a car" -> {"intent":"CREATE_GOAL","language":"ENGLISH","goal":{"name":"Car","targetAmount":null,"currency":"INR","targetDate":null}}
+"change my goal to buy a car" -> {"intent":"UPDATE_GOAL","language":"ENGLISH","goalId":null,"goalName":null,"changes":{}}
 "Make my car goal 5 lakh" -> {"intent":"UPDATE_GOAL","language":"ENGLISH","goalId":null,"goalName":"Car","changes":{"targetAmount":"500000"}}
 "Change the target of my car goal to 5 lakh" -> {"intent":"UPDATE_GOAL","language":"ENGLISH","goalId":null,"goalName":"Car","changes":{"targetAmount":"500000"}}
 "Delete the car goal" -> {"intent":"DELETE_GOAL","language":"ENGLISH","goalId":null,"goalName":"Car"}
@@ -329,6 +336,29 @@ function correctMisclassifiedGoals(
     return { intent: "DELETE_GOAL", ...named }
   }
 
+  if (isUnnamedGoalAssignment(text)) {
+    return normalizeCreateGoal(text, {
+      intent: "CREATE_GOAL",
+      ...(language ? { language } : {}),
+      goal: {
+        name: purposeName(text),
+        targetAmount: null,
+        currency: "INR",
+        targetDate: null,
+      },
+    })
+  }
+
+  if (isUnderspecifiedGoalUpdate(text)) {
+    return {
+      intent: "UPDATE_GOAL",
+      ...(language ? { language } : {}),
+      goalId: null,
+      goalName: null,
+      changes: {},
+    }
+  }
+
   if (/\b(?:update|change|increase|rename)\b.*\bgoal\b|\b(?:set|make) my\b.*\bgoal\b|\bchange the target\b.*\bgoal\b/i.test(text)) {
     return {
       intent: "UPDATE_GOAL",
@@ -374,6 +404,23 @@ function correctMisclassifiedGoals(
       targetDate: null,
     },
   })
+}
+
+function isUnnamedGoalAssignment(text: string): boolean {
+  if (hasNamedGoal(text)) return false
+  if (/\b(?:update|change|increase|rename|delete|remove)\b/i.test(text)) return false
+  return /\bset my goal\b/i.test(text) || /\bmake my goal\b/i.test(text) || /\bi want my goal to be\b/i.test(text)
+}
+
+function isUnderspecifiedGoalUpdate(text: string): boolean {
+  if (!/\b(?:update|change|increase|rename)\b/i.test(text) || !/\bgoal\b/i.test(text)) return false
+  if (hasNamedGoal(text)) return false
+  return true
+}
+
+function hasNamedGoal(text: string): boolean {
+  const mine = text.match(/\b(?:my|the)\s+([A-Za-z][\w]*)\s+goal\b/i)
+  return Boolean(mine?.[1] && !/^(?:a|an)$/i.test(mine[1]))
 }
 
 function isRecordedContribution(text: string): boolean {
@@ -453,6 +500,11 @@ function purposeName(text: string): string | null {
   const general = [...withoutMoney.matchAll(/\bfor (.+?)(?=\s+of\b|\s+by\b|\s+before\b|[?.!]|$)/gi)]
   const last = specific.at(-1)?.[1] ?? general.at(-1)?.[1]
   if (last?.trim()) return titlePurpose(last.replace(/\s+goal$/i, "").trim())
+
+  const purchase = withoutMoney.match(
+    /\b(?:to be\s+)?(?:buying|getting|purchasing|to\s+buy|to\s+get|to\s+purchase)\s+(?:a |an |my |the )?(.+?)(?=\s+by\b|\s+before\b|[?.!]|$)/i,
+  )
+  if (purchase?.[1]) return titlePurpose(purchase[1].replace(/\s+goal$/i, "").trim())
 
   return null
 }

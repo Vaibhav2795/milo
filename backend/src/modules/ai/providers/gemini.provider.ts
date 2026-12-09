@@ -1,3 +1,4 @@
+import { reportAiUsage } from "../../usage/ai-usage.js"
 import type { AICompletionRequest, AIProvider } from "../ai.provider.js"
 import type { ChatFetch } from "../chat-completions.js"
 
@@ -384,6 +385,7 @@ const responseSchema = {
 }
 
 interface GeminiResponse {
+  usageMetadata?: GeminiUsage
   candidates?: Array<{
     content?: {
       parts?: Array<{
@@ -466,6 +468,8 @@ export class GeminiProvider implements AIProvider {
       throw new Error("gemini returned an unreadable response")
     }
 
+    reportGeminiUsage(this.model, data.usageMetadata)
+
     const text = data.candidates?.[0]?.content?.parts
       ?.map((part) => part.text ?? "")
       .join("")
@@ -499,4 +503,16 @@ function readGeminiError(raw: string, apiKey: string): string {
   } catch {
     return ""
   }
+}
+
+/** Gemini's token counts. Thinking tokens are billed as output. */
+export type GeminiUsage = { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+
+export function reportGeminiUsage(model: string, usage: GeminiUsage | undefined) {
+  reportAiUsage({
+    provider: "gemini",
+    model,
+    inputTokens: usage?.promptTokenCount,
+    outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+  })
 }

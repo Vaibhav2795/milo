@@ -6,6 +6,7 @@ import {
   transactionService,
 } from "../index.js"
 import type { TelegramMessage } from "../telegram/telegram.types.js"
+import { toInbound, type InboundMessage } from "../chat/inbound-message.js"
 import { parseBankSms } from "./bank-sms.registry.js"
 import { normalizeParsedBankTransaction } from "./bank-sms.transaction.js"
 import { normalizeMerchant } from "./merchant-normalizer.js"
@@ -15,9 +16,10 @@ type ReplyLanguage = "ENGLISH" | "HINDI" | "HINGLISH"
 
 export async function recordBankSmsTransaction(input: {
   userId: string
-  message: TelegramMessage
+  message: TelegramMessage | InboundMessage
   parsed: ParsedBankTransaction
 }): Promise<string> {
+  const message = toInbound(input.message)
   const language = await savedLanguage(input.userId)
   const normalized = normalizeParsedBankTransaction(input.parsed)
 
@@ -26,7 +28,7 @@ export async function recordBankSmsTransaction(input: {
   }
 
   const normalizedMerchant = normalizeMerchant(normalized.merchant)
-  const ruled = await merchantRuleService.apply(input.userId, normalizedMerchant)
+  const ruled = await merchantRuleService.apply(input.userId, normalizedMerchant, normalized.merchant)
   const merchant = ruled.merchant
 
   if (!merchant) {
@@ -67,8 +69,8 @@ export async function recordBankSmsTransaction(input: {
       currency: normalized.currency,
       merchant,
       categoryId: category.id,
-      source: "TELEGRAM",
-      sourceMessageId: String(input.message.message_id),
+      source: message.channel,
+      sourceMessageId: message.messageId,
       rawInput: normalized.rawInput,
       transactionDate: normalized.transactionDate ?? undefined,
     })

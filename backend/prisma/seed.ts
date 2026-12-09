@@ -147,14 +147,11 @@ const categories = [
 ]
 
 async function main() {
+  // Built-in categories have no user; slugs are unique among them (a partial index).
   for (const category of categories) {
-    await prisma.category.upsert({
-      where: {
-        slug: category.slug,
-      },
-      update: category,
-      create: category,
-    })
+    const existing = await prisma.category.findFirst({ where: { slug: category.slug, userId: null } })
+    if (existing) await prisma.category.update({ where: { id: existing.id }, data: category })
+    else await prisma.category.create({ data: category })
   }
 
   console.log(`Seeded ${categories.length} categories.`)

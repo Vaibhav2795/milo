@@ -5,6 +5,7 @@ import type { ChatFetch } from "../src/modules/ai/chat-completions.js"
 import { DeepSeekProvider } from "../src/modules/ai/providers/deepseek.provider.js"
 import { GeminiProvider } from "../src/modules/ai/providers/gemini.provider.js"
 import { OllamaProvider } from "../src/modules/ai/providers/ollama.provider.js"
+import { IsoquantProvider } from "../src/modules/ai/providers/isoquant.provider.js"
 import { OpenAIProvider } from "../src/modules/ai/providers/openai.provider.js"
 
 function mockFetch(content: string, status = 200) {
@@ -49,6 +50,37 @@ describe("AI providers", () => {
 
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
     expect(body.model).toBe("gpt-4o-mini")
+    expect(body.messages).toEqual([
+      { role: "system", content: "Return JSON." },
+      { role: "user", content: "spent 450 on Swiggy" },
+    ])
+  })
+
+  it("calls the Isoquant chat completions API", async () => {
+    const fetchImpl = mockFetch("{\"intent\":\"GET_TRANSACTIONS\"}")
+
+    const provider = new IsoquantProvider("sk-test-isoquant", "glm-5.3-flash", fetchImpl)
+
+    await expect(provider.complete(request)).resolves.toBe(
+      "{\"intent\":\"GET_TRANSACTIONS\"}",
+    )
+
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://api.isoquant.ai/v1/chat/completions",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer sk-test-isoquant",
+          "Isoquant-ZDR": "required",
+        }),
+      }),
+    )
+
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))
+    expect(body.model).toBe("glm-5.3-flash")
+    expect(body.max_tokens).toBe(4096)
+    expect(body.reasoning_effort).toBe("low")
+    expect(body.response_format).toEqual({ type: "json_object" })
     expect(body.messages).toEqual([
       { role: "system", content: "Return JSON." },
       { role: "user", content: "spent 450 on Swiggy" },
@@ -162,6 +194,7 @@ describe("AI providers", () => {
       OPENAI_MODEL: "gpt-4o-mini",
       DEEPSEEK_MODEL: "deepseek-chat",
       GEMINI_MODEL: "gemini-2.5-flash-lite",
+      ISOQUANT_MODEL: "glm-5.3-flash",
     }
 
     expect(
@@ -190,6 +223,14 @@ describe("AI providers", () => {
 
     expect(
       createAIProvider({
+        AI_PROVIDER: "isoquant",
+        ISOQUANT_API_KEY: "sk-test",
+        ...models,
+      }),
+    ).toBeInstanceOf(IsoquantProvider)
+
+    expect(
+      createAIProvider({
         AI_PROVIDER: "ollama",
         OLLAMA_BASE_URL: "http://localhost:11434",
         OLLAMA_MODEL: "llama3.2",
@@ -209,6 +250,7 @@ describe("AI providers", () => {
         OPENAI_MODEL: "gpt-4o-mini",
         DEEPSEEK_MODEL: "deepseek-chat",
         GEMINI_MODEL: "gemini-2.5-flash-lite",
+        ISOQUANT_MODEL: "glm-5.3-flash",
       }),
     ).toBeNull()
 

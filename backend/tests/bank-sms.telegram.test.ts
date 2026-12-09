@@ -15,7 +15,7 @@ const otherUserId = "b7e1c2d3-4f5a-6789-abcd-ef0123456789"
 const { userService, transactionService, categoryService, preferencesService, merchantRuleService } = vi.hoisted(
   () => ({
     userService: {
-      getOrCreateTelegramUser: vi.fn(),
+      resolveTelegramUser: vi.fn(),
       updatePreferredLanguage: vi.fn(),
     },
     transactionService: {
@@ -91,7 +91,7 @@ function createHandler(provider: AIProvider | null) {
 describe("bank SMS telegram flow", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    userService.getOrCreateTelegramUser.mockResolvedValue({ id: userId })
+    userService.resolveTelegramUser.mockResolvedValue({ id: userId })
     preferencesService.find.mockResolvedValue(null)
     categoryService.getCategoryBySlug.mockImplementation(async (slug: string) => ({
       id: `cat-${slug}`,
@@ -184,7 +184,7 @@ describe("bank SMS telegram flow", () => {
   })
 
   it("allows the same reference for a different user", async () => {
-    userService.getOrCreateTelegramUser.mockResolvedValue({ id: otherUserId })
+    userService.resolveTelegramUser.mockResolvedValue({ id: otherUserId })
     const { handler } = createHandler(null)
 
     await handler.handleMessage(makeMessage(bankSms, 7))

@@ -8,7 +8,7 @@ import type { TelegramClient } from "../src/modules/telegram/telegram.client.js"
 const { userService, transactionService, financialService, categoryService, preferencesService, merchantRuleService } =
   vi.hoisted(() => ({
   userService: {
-    getOrCreateTelegramUser: vi.fn(),
+    resolveTelegramUser: vi.fn(),
   },
   transactionService: {
     createTransaction: vi.fn(),
@@ -99,7 +99,7 @@ describe("ChatMessage idempotency", () => {
   })
 
   it("skips command processing when the user message is a duplicate", async () => {
-    userService.getOrCreateTelegramUser.mockResolvedValue({
+    userService.resolveTelegramUser.mockResolvedValue({
       id: "user-1",
     })
 
@@ -129,7 +129,7 @@ describe("ChatMessage idempotency", () => {
   })
 
   it("processes a new user message normally", async () => {
-    userService.getOrCreateTelegramUser.mockResolvedValue({
+    userService.resolveTelegramUser.mockResolvedValue({
       id: "user-1",
     })
 

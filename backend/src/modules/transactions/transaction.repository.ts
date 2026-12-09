@@ -64,7 +64,8 @@ export class TransactionRepository {
     return this.prisma.transaction.findMany({
       where: {
         userId,
-        source: "TELEGRAM",
+        // Chat-sourced only: a bank SMS can arrive via Telegram or the web chat.
+        source: { in: ["TELEGRAM", "WEB"] },
         rawInput: {
           contains: reference,
         },
@@ -73,6 +74,14 @@ export class TransactionRepository {
         category: true,
       },
       take: 20,
+    })
+  }
+
+  async findByIds(userId: string, transactionIds: string[]) {
+    if (transactionIds.length === 0) return []
+    return this.prisma.transaction.findMany({
+      where: { userId, id: { in: transactionIds } },
+      include: { category: true },
     })
   }
 

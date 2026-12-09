@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { withSessionCookie } from "./with-session.js"
+
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
 
 const { dashboardService } = vi.hoisted(() => ({
@@ -18,6 +20,12 @@ vi.mock("../src/modules/index.js", () => ({
   userService: {},
   categoryService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -42,7 +50,7 @@ describe("GET /api/dashboard/overview", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {
@@ -115,14 +123,13 @@ describe("GET /api/dashboard/overview", () => {
     })
   })
 
-  it("returns 400 for an invalid userId", async () => {
+  it("ignores a spoofed userId and uses the authenticated user", async () => {
     const response = await app.inject({
       method: "GET",
       url: "/api/dashboard/overview?userId=not-a-uuid",
     })
 
-    expect(response.statusCode).toBe(400)
-    expect(response.json().error.code).toBe("VALIDATION_ERROR")
-    expect(dashboardService.getOverview).not.toHaveBeenCalled()
+    expect(response.statusCode).toBe(200)
+    expect(dashboardService.getOverview).toHaveBeenCalledWith(userId)
   })
 })

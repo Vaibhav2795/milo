@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { financialIntentSchema } from "../src/modules/ai/ai.schemas.js"
+import { AIService } from "../src/modules/ai/ai.service.js"
+import type { AIProvider } from "../src/modules/ai/ai.provider.js"
 import { handleIntent } from "../src/modules/telegram/intent.handler.js"
 import { applyPendingGoalChoice } from "../src/modules/telegram/goal-replies.js"
 import { resolveIntent } from "../src/modules/telegram/message.router.js"
@@ -407,4 +409,101 @@ describe("goal telegram intents", () => {
     const text = await handleIntent({ intent: "CREATE_GOAL", language: "ENGLISH", goal: { name: null, targetAmount: "200000" } }, { userId, message, aiEnabled: true })
     expect(text).toContain("kis cheez")
   })
+
+  it("asks for an amount when a new goal has no target, and ignores an unrelated follow-up", async () => {
+    const phrases = [
+      "set my goal to buy a car",
+      "set my goal for a car",
+      "I want my goal to be buying a car",
+      "make my goal buying a car",
+    ]
+
+    for (const phrase of phrases) {
+      vi.clearAllMocks()
+      preferencesService.find.mockResolvedValue({ language: "ENGLISH" })
+      pendingActionService.getActiveGoal.mockResolvedValue(null)
+      goalService.createGoal.mockResolvedValue(bike({ name: "Car", targetAmount: "200000.00", contributedAmount: undefined }))
+
+      const asked = await handleIntent(await parseGoal(phrase), context(phrase))
+      expect(asked).toContain("How much do you want to save for Car?")
+      expect(asked).not.toContain("Kya change karna hai")
+      expect(pendingActionService.saveGoal).toHaveBeenCalledWith(expect.objectContaining({
+        type: "GOAL_CREATE",
+        payload: expect.objectContaining({ goalName: "Car", missingField: "targetAmount" }),
+      }))
+      expect(goalService.createGoal).not.toHaveBeenCalled()
+      expect(goalService.updateGoal).not.toHaveBeenCalled()
+    }
+
+    pendingActionService.getActiveGoal.mockImplementation(async (_user: string, _chat: string, type: string) => {
+      if (type !== "GOAL_CREATE") return null
+      return { payload: { goalName: "Car", missingField: "targetAmount", currency: "INR", targetDate: null } }
+    })
+
+    for (const noise of ["canvas", "hello", "thanks"]) {
+      goalService.createGoal.mockClear()
+      goalService.updateGoal.mockClear()
+      const ignored = await applyPendingGoalChoice(userId, "42", noise)
+      expect(ignored).toBeNull()
+      expect(goalService.createGoal).not.toHaveBeenCalled()
+      expect(goalService.updateGoal).not.toHaveBeenCalled()
+      const fresh = await handleIntent(await parseGoal(noise), context(noise))
+      expect(fresh).not.toContain("Goal created")
+      expect(goalService.createGoal).not.toHaveBeenCalled()
+      expect(goalService.updateGoal).not.toHaveBeenCalled()
+    }
+
+    pendingActionService.getActiveGoal.mockImplementation(async (_user: string, _chat: string, type: string) => {
+      if (type !== "GOAL_CREATE") return null
+      return { payload: { goalName: "Car", missingField: "targetAmount", currency: "INR", targetDate: null } }
+    })
+    const created = await applyPendingGoalChoice(userId, "42", "2 lakh")
+    expect(created).toContain("Goal created")
+    expect(created).toContain("Car")
+    expect(goalService.createGoal).toHaveBeenCalledWith(expect.objectContaining({
+      userId,
+      name: "Car",
+      targetAmount: "200000",
+    }))
+    expect(goalService.updateGoal).not.toHaveBeenCalled()
+  })
+
+  it("asks which goal to update without storing a pending change", async () => {
+    const asked = await handleIntent(await parseGoal("change my goal to buy a car"), context("change my goal to buy a car"))
+    expect(asked).toBe("Which goal do you want to update? For example: 'Update my car goal to 5 lakh'.")
+    expect(asked).not.toContain("Kya change karna hai")
+    expect(pendingActionService.saveGoal).not.toHaveBeenCalled()
+    expect(goalService.createGoal).not.toHaveBeenCalled()
+    expect(goalService.updateGoal).not.toHaveBeenCalled()
+
+    expect(await applyPendingGoalChoice(userId, "42", "canvas")).toBeNull()
+    const fresh = await handleIntent(await parseGoal("canvas"), context("canvas"))
+    expect(fresh).not.toContain("Goal created")
+    expect(goalService.createGoal).not.toHaveBeenCalled()
+    expect(goalService.updateGoal).not.toHaveBeenCalled()
+  })
+
+  it("still updates a named car goal to 5 lakh", async () => {
+    const car = bike({ id: otherId, name: "Car", targetAmount: "200000.00" })
+    goalService.getGoalsWithProgress.mockResolvedValue([car])
+    goalService.getGoalById.mockResolvedValue(car)
+    goalService.updateGoal.mockResolvedValue({ ...car, targetAmount: "500000.00" })
+    goalService.getGoalWithProgress.mockResolvedValue({ ...car, targetAmount: "500000.00", remainingAmount: "500000.00" })
+
+    const text = await handleIntent(await parseGoal("Update my car goal to 5 lakh"), context("Update my car goal to 5 lakh"))
+    expect(goalService.updateGoal).toHaveBeenCalledWith(userId, otherId, expect.objectContaining({ targetAmount: "500000" }))
+    expect(goalService.createGoal).not.toHaveBeenCalled()
+    expect(pendingActionService.saveGoal).not.toHaveBeenCalled()
+    expect(text).toContain("Car")
+    expect(text).toContain("₹5,00,000")
+  })
 })
+
+function context(text: string) {
+  return { userId, message: { ...message, text }, aiEnabled: true }
+}
+
+async function parseGoal(text: string) {
+  const provider: AIProvider = { name: "fake", complete: async () => JSON.stringify({ intent: "UNKNOWN" }) }
+  return resolveIntent(text, (value) => new AIService(provider).parseFinancialIntent(value))
+}

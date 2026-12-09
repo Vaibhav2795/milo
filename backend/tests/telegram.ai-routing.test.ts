@@ -1,3 +1,4 @@
+import type { Allowance } from "../src/modules/usage/allowance.service.js"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { AIParser } from "../src/modules/ai/ai.parser.js"
@@ -10,7 +11,7 @@ import type { TelegramMessage } from "../src/modules/telegram/telegram.types.js"
 const { userService, transactionService, financialService, categoryService, preferencesService, merchantRuleService } =
   vi.hoisted(() => ({
   userService: {
-    getOrCreateTelegramUser: vi.fn(),
+    resolveTelegramUser: vi.fn(),
     updatePreferredLanguage: vi.fn(),
   },
   transactionService: {
@@ -66,7 +67,7 @@ function makeMessage(text: string): TelegramMessage {
   }
 }
 
-function createHandler(provider: AIProvider | null) {
+function createHandler(provider: AIProvider | null, allowance: Allowance | null = null) {
   const chatMessageRepository = {
     createUserMessage: vi.fn().mockResolvedValue({
       created: true,
@@ -83,6 +84,7 @@ function createHandler(provider: AIProvider | null) {
     telegramClient as unknown as TelegramClient,
     chatMessageRepository as never,
     new AIParser(provider ? new AIService(provider) : null),
+    allowance,
   )
 
   return { handler, telegramClient, chatMessageRepository }
@@ -90,14 +92,14 @@ function createHandler(provider: AIProvider | null) {
 
 describe("Telegram AI routing", () => {
   beforeEach(() => {
-    userService.getOrCreateTelegramUser.mockReset()
+    userService.resolveTelegramUser.mockReset()
     userService.updatePreferredLanguage.mockReset()
     transactionService.createTransaction.mockReset()
     financialService.getMonthlySummary.mockReset()
     financialService.getRecentTransactions.mockReset()
     categoryService.getCategoryBySlug.mockReset()
 
-    userService.getOrCreateTelegramUser.mockResolvedValue({ id: "user-1" })
+    userService.resolveTelegramUser.mockResolvedValue({ id: "user-1" })
     userService.updatePreferredLanguage.mockResolvedValue({ id: "user-1" })
     categoryService.getCategoryBySlug.mockImplementation(async (slug: string) => ({
       id: `category-${slug}`,
@@ -462,7 +464,7 @@ describe("Telegram AI routing", () => {
       expect.objectContaining({
         type: "EXPENSE",
         amount: "1200",
-        merchant: "electricity",
+        merchant: "Electricity",
         categoryId: "category-bills",
       }),
     )
@@ -516,5 +518,26 @@ describe("Telegram AI routing", () => {
     const logged = error.mock.calls.flat().join(" ")
     expect(logged).not.toMatch(/test-gemini-key|AIza|AQ\./)
     error.mockRestore()
+  })
+
+  it("stops softly at the free plan's AI limit, and gives a use back when the AI didn't understand", async () => {
+    const complete = vi.fn().mockResolvedValue(JSON.stringify({ intent: "UNKNOWN" }))
+    const allowance = { take: vi.fn().mockResolvedValue({ ok: true }), giveBack: vi.fn() }
+    const { handler, telegramClient } = createHandler({ name: "gemini", complete }, allowance)
+
+    await handler.handleMessage(makeMessage("tell me a joke"))
+    expect(allowance.take).toHaveBeenCalledWith("user-1", "ai")
+    expect(allowance.giveBack).toHaveBeenCalledWith("user-1", "ai")
+
+    allowance.take.mockResolvedValue({ ok: false, limit: 10 })
+    complete.mockClear()
+    await handler.handleMessage(makeMessage("spent 450 on Swiggy"))
+    expect(complete).not.toHaveBeenCalled()
+    expect(telegramClient.sendMessage).toHaveBeenLastCalledWith(123, expect.stringContaining("10 free AI messages"))
+
+    // Commands never count.
+    allowance.take.mockClear()
+    await handler.handleMessage(makeMessage("/expense 450 Swiggy"))
+    expect(allowance.take).not.toHaveBeenCalled()
   })
 })

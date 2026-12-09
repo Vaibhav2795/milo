@@ -1,8 +1,11 @@
 import Fastify from "fastify"
+import cookie from "@fastify/cookie"
 import cors from "@fastify/cors"
 import helmet from "@fastify/helmet"
 import rateLimit from "@fastify/rate-limit"
 
+import { authRoute } from "./routes/auth.route.js"
+import { accountChannelsRoute } from "./routes/account-channels.route.js"
 import { healthRoute } from "./routes/health.route.js"
 import { telegramWebhookRoute } from "./routes/telegram-webhook.route.js"
 import { transactionsRoute } from "./routes/transactions.route.js"
@@ -13,37 +16,65 @@ import { dashboardRoute } from "./routes/dashboard.route.js"
 import { preferencesRoute } from "./routes/preferences.route.js"
 import { categoriesRoute } from "./routes/categories.route.js"
 import { recurringTransactionsRoute } from "./routes/recurring-transactions.route.js"
+import { chatRoute } from "./routes/chat.route.js"
+import { voiceRoute } from "./routes/voice.route.js"
+import { usageRoute } from "./routes/usage.route.js"
+
+export const loggerRedact = {
+  paths: [
+    "req.headers[\"x-telegram-bot-api-secret-token\"]",
+    "req.headers.authorization",
+    "req.headers.cookie",
+    "req.query.code",
+    "req.query.state",
+    "req.body.password",
+    "req.body.passwordHash",
+    "password",
+    "passwordHash",
+    "challenge",
+    "tokenHash",
+    "req.body.challenge",
+    "res.body.challenge",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET",
+    "DATABASE_URL",
+    "OPENAI_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "GEMINI_API_KEY",
+    "ISOQUANT_API_KEY",
+    "SARVAM_API_KEY",
+    "GROQ_API_KEY",
+    "GOOGLE_CLIENT_SECRET",
+    "*.TELEGRAM_BOT_TOKEN",
+    "*.TELEGRAM_WEBHOOK_SECRET",
+    "*.DATABASE_URL",
+    "*.OPENAI_API_KEY",
+    "*.DEEPSEEK_API_KEY",
+    "*.GEMINI_API_KEY",
+    "*.ISOQUANT_API_KEY",
+    "*.SARVAM_API_KEY",
+    "*.GROQ_API_KEY",
+    "*.GOOGLE_CLIENT_SECRET",
+  ],
+  censor: "[Redacted]",
+}
 
 export function buildApp() {
   const isTest = process.env.NODE_ENV === "test"
 
   const app = Fastify({
+    // Behind a host's proxy (Render, Railway, Fly…) set TRUST_PROXY=true so
+    // rate limits see each visitor's address, not the proxy's.
+    trustProxy: process.env.TRUST_PROXY === "true",
     logger: isTest
       ? false
       : {
           level: process.env.NODE_ENV === "production" ? "info" : "debug",
-          redact: {
-            paths: [
-              "req.headers[\"x-telegram-bot-api-secret-token\"]",
-              "req.headers.authorization",
-              "TELEGRAM_BOT_TOKEN",
-              "TELEGRAM_WEBHOOK_SECRET",
-              "DATABASE_URL",
-              "OPENAI_API_KEY",
-              "DEEPSEEK_API_KEY",
-              "GEMINI_API_KEY",
-              "*.TELEGRAM_BOT_TOKEN",
-              "*.TELEGRAM_WEBHOOK_SECRET",
-              "*.DATABASE_URL",
-              "*.OPENAI_API_KEY",
-              "*.DEEPSEEK_API_KEY",
-              "*.GEMINI_API_KEY",
-            ],
-            censor: "[Redacted]",
-          },
+          redact: loggerRedact,
         },
   })
 
+  app.register(cookie)
   app.register(helmet)
 
   app.register(cors, {
@@ -55,6 +86,8 @@ export function buildApp() {
     timeWindow: "1 minute",
   })
 
+  app.register(authRoute)
+  app.register(accountChannelsRoute)
   app.register(healthRoute)
   app.register(telegramWebhookRoute)
   app.register(transactionsRoute)
@@ -65,6 +98,9 @@ export function buildApp() {
   app.register(preferencesRoute)
   app.register(categoriesRoute)
   app.register(recurringTransactionsRoute)
+  app.register(chatRoute)
+  app.register(voiceRoute)
+  app.register(usageRoute)
 
   app.setErrorHandler((error: unknown, request, reply) => {
     request.log.error(

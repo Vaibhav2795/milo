@@ -1,3 +1,4 @@
+import { reportAiUsage } from "../usage/ai-usage.js"
 import type { AICompletionRequest } from "./ai.provider.js"
 
 export type ChatFetch = (
@@ -10,6 +11,8 @@ interface ChatCompletionsConfig {
   baseUrl: string
   apiKey: string
   model: string
+  extraHeaders?: Record<string, string>
+  extraBody?: Record<string, unknown>
   fetchImpl?: ChatFetch
 }
 
@@ -24,8 +27,10 @@ export async function completeChat(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${config.apiKey}`,
+      ...config.extraHeaders,
     },
     body: JSON.stringify({
+      ...config.extraBody,
       model: config.model,
       temperature: 0,
       response_format: { type: "json_object" },
@@ -43,7 +48,16 @@ export async function completeChat(
 
   const data = (await response.json()) as {
     choices?: Array<{ message?: { content?: string | null } }>
+    usage?: { prompt_tokens?: number; completion_tokens?: number }
   }
+
+  // Billed whether or not the answer is usable.
+  reportAiUsage({
+    provider: config.name,
+    model: config.model,
+    inputTokens: data.usage?.prompt_tokens,
+    outputTokens: data.usage?.completion_tokens,
+  })
 
   const content = data.choices?.[0]?.message?.content
 

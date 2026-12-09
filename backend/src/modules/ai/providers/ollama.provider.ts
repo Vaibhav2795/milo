@@ -1,3 +1,4 @@
+import { reportAiUsage } from "../../usage/ai-usage.js"
 import type { AICompletionRequest, AIProvider } from "../ai.provider.js"
 import type { ChatFetch } from "../chat-completions.js"
 
@@ -50,7 +51,10 @@ export class OllamaProvider implements AIProvider {
 
     const data = (await response.json()) as {
       message?: { content?: string | null }
+      prompt_eval_count?: number
+      eval_count?: number
     }
+    reportAiUsage({ provider: this.name, model: this.model, inputTokens: data.prompt_eval_count, outputTokens: data.eval_count })
     const content = data.message?.content?.trim()
 
     if (!content) {

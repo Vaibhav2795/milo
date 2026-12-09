@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { withSessionCookie } from "./with-session.js"
+
 import { PreferencesUserNotFoundError } from "../src/modules/preferences/preferences.errors.js"
 
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
@@ -23,6 +25,12 @@ vi.mock("../src/modules/index.js", () => ({
   userService: {},
   categoryService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -47,7 +55,7 @@ describe("user preferences routes", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {

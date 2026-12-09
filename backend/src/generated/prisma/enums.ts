@@ -88,6 +88,49 @@ export const RecurringFrequency = {
 export type RecurringFrequency = (typeof RecurringFrequency)[keyof typeof RecurringFrequency]
 
 
+export const AuthProvider = {
+  EMAIL: 'EMAIL',
+  GOOGLE: 'GOOGLE'
+} as const
+
+export type AuthProvider = (typeof AuthProvider)[keyof typeof AuthProvider]
+
+
+export const Channel = {
+  WEB: 'WEB',
+  TELEGRAM: 'TELEGRAM',
+  WHATSAPP: 'WHATSAPP'
+} as const
+
+export type Channel = (typeof Channel)[keyof typeof Channel]
+
+
+export const IdentityChannel = {
+  TELEGRAM: 'TELEGRAM',
+  WHATSAPP: 'WHATSAPP'
+} as const
+
+export type IdentityChannel = (typeof IdentityChannel)[keyof typeof IdentityChannel]
+
+
+export const Plan = {
+  FREE: 'FREE',
+  PRO: 'PRO'
+} as const
+
+export type Plan = (typeof Plan)[keyof typeof Plan]
+
+
+export const AiFeature = {
+  CHAT: 'CHAT',
+  PHOTO: 'PHOTO',
+  VOICE: 'VOICE',
+  TELEGRAM: 'TELEGRAM'
+} as const
+
+export type AiFeature = (typeof AiFeature)[keyof typeof AiFeature]
+
+
 export const GoalStatus = {
   ACTIVE: 'ACTIVE',
   COMPLETED: 'COMPLETED',
@@ -106,3 +149,35 @@ export const PendingActionType = {
 } as const
 
 export type PendingActionType = (typeof PendingActionType)[keyof typeof PendingActionType]
+
+
+export const ChatDraftKind = {
+  CREATE_TRANSACTION: 'CREATE_TRANSACTION',
+  UPDATE_TRANSACTION: 'UPDATE_TRANSACTION',
+  DELETE_TRANSACTION: 'DELETE_TRANSACTION',
+  SET_BUDGET: 'SET_BUDGET',
+  DELETE_BUDGET: 'DELETE_BUDGET',
+  CREATE_GOAL: 'CREATE_GOAL',
+  UPDATE_GOAL: 'UPDATE_GOAL',
+  DELETE_GOAL: 'DELETE_GOAL',
+  ADD_SAVING: 'ADD_SAVING',
+  CREATE_RECURRING: 'CREATE_RECURRING',
+  UPDATE_RECURRING: 'UPDATE_RECURRING',
+  DELETE_RECURRING: 'DELETE_RECURRING',
+  SET_RULE: 'SET_RULE',
+  DELETE_RULE: 'DELETE_RULE',
+  CREATE_CATEGORY: 'CREATE_CATEGORY',
+  RECURRING_DUE: 'RECURRING_DUE'
+} as const
+
+export type ChatDraftKind = (typeof ChatDraftKind)[keyof typeof ChatDraftKind]
+
+
+export const ChatDraftStatus = {
+  PROPOSED: 'PROPOSED',
+  CONFIRMED: 'CONFIRMED',
+  DISCARDED: 'DISCARDED',
+  UNDONE: 'UNDONE'
+} as const
+
+export type ChatDraftStatus = (typeof ChatDraftStatus)[keyof typeof ChatDraftStatus]

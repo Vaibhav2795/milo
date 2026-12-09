@@ -18,17 +18,6 @@ export class UserRepository {
     })
   }
 
-  async createTelegramUser(input: UpsertTelegramUserInput) {
-    return this.prisma.user.create({
-      data: {
-        telegramUserId: input.telegramUserId,
-        telegramUsername: input.telegramUsername ?? null,
-        firstName: input.firstName ?? null,
-        lastName: input.lastName ?? null,
-      },
-    })
-  }
-
   async updateTelegramUser(id: string, input: UpsertTelegramUserInput) {
     return this.prisma.user.update({
       where: {

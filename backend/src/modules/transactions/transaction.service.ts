@@ -36,6 +36,10 @@ export class TransactionService {
     return this.transactionRepository.findTelegramByReference(userId, reference)
   }
 
+  async getTransactionsByIds(userId: string, transactionIds: string[]) {
+    return this.transactionRepository.findByIds(userId, transactionIds)
+  }
+
   async getTransactionById(userId: string, transactionId: string) {
     return this.transactionRepository.findById(userId, transactionId)
   }

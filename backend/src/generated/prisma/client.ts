@@ -47,13 +47,28 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model AiUsage
+ * *
+ *  * One call to an AI provider: what it was for, the tokens (or seconds of audio)
+ *  * it used and what that cost in US dollars at the time. costUsd is null when
+ *  * the model has no price set (see usage/ai-prices.ts).
+ */
+export type AiUsage = Prisma.AiUsageModel
+/**
+ * Model UsageDay
+ * * How much of the day's allowance someone has used; `day` is their local date.
+ */
+export type UsageDay = Prisma.UsageDayModel
+/**
  * Model UserPreference
  * 
  */
 export type UserPreference = Prisma.UserPreferenceModel
 /**
  * Model Category
- * 
+ * Built-in categories have no user and everyone sees them. A user's own
+ * categories (userId set) are theirs alone. Built-in slugs are unique among
+ * themselves (a partial index in the migration); a user's slugs are unique per user.
  */
 export type Category = Prisma.CategoryModel
 /**
@@ -92,6 +107,31 @@ export type GoalContribution = Prisma.GoalContributionModel
  */
 export type PendingAction = Prisma.PendingActionModel
 /**
+ * Model Session
+ * 
+ */
+export type Session = Prisma.SessionModel
+/**
+ * Model AuthIdentity
+ * 
+ */
+export type AuthIdentity = Prisma.AuthIdentityModel
+/**
+ * Model ChannelIdentity
+ * 
+ */
+export type ChannelIdentity = Prisma.ChannelIdentityModel
+/**
+ * Model TelegramLinkChallenge
+ * 
+ */
+export type TelegramLinkChallenge = Prisma.TelegramLinkChallengeModel
+/**
+ * Model Conversation
+ * 
+ */
+export type Conversation = Prisma.ConversationModel
+/**
  * Model ChatMessage
  * 
  */
@@ -101,3 +141,9 @@ export type ChatMessage = Prisma.ChatMessageModel
  * 
  */
 export type TelegramUpdate = Prisma.TelegramUpdateModel
+/**
+ * Model ChatDraft
+ * A change Milo understood from chat. Saved straight away (CONFIRMED) when it
+ * is clear, otherwise PROPOSED until the user confirms or discards it.
+ */
+export type ChatDraft = Prisma.ChatDraftModel

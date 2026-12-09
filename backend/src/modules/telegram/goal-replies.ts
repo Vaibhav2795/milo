@@ -236,6 +236,14 @@ export async function updateGoalReply(intent: UpdateGoalIntent, userId: string, 
   const changes = compactChanges(intent.changes)
   if (!changes) {
     const language = await savedLanguage(userId, intent.language)
+    if (!intent.goalId && !intent.goalName?.trim()) {
+      return ask(
+        language,
+        "Which goal do you want to update? For example: 'Update my car goal to 5 lakh'.",
+        "Kaunsa goal update karna hai? Jaise: 'Update my car goal to 5 lakh'.",
+        "कौन सा लक्ष्य बदलना है? उदाहरण: 'Update my car goal to 5 lakh'.",
+      )
+    }
     return ask(language, "What should I change?", "Kya change karna hai?", "क्या बदलना है?")
   }
   return resolveGoal(userId, chatId, intent.language, intent.goalId, intent.goalName, "UPDATE_GOAL", changes)

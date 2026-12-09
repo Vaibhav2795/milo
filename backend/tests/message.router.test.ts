@@ -8,6 +8,15 @@ function naturalLanguageParser(intent: FinancialIntentResult) {
 }
 
 describe("resolveIntent", () => {
+  it("does not send /link to the language model", async () => {
+    const parseNaturalLanguage = naturalLanguageParser({ intent: "UNKNOWN" })
+
+    await resolveIntent("/link abc123", parseNaturalLanguage)
+    await resolveIntent("/link", parseNaturalLanguage)
+
+    expect(parseNaturalLanguage).not.toHaveBeenCalled()
+  })
+
   it("keeps /start on the deterministic parser", async () => {
     const parseNaturalLanguage = naturalLanguageParser({ intent: "UNKNOWN" })
 

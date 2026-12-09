@@ -13,36 +13,44 @@ import {
 } from "../modules/goals/goal-contribution.schemas.js"
 import { GoalContributionValidationError } from "../modules/goals/goal-contribution.validation.js"
 import { GoalValidationError } from "../modules/goals/goal.validation.js"
+import { currentUser, requireAuth } from "../modules/auth/require-auth.js"
 import { goalContributionService, goalService } from "../modules/index.js"
 
+const goalQuerySchema = goalUserIdQuerySchema.omit({ userId: true })
+
 export const goalsRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.get("/api/goals", async (request, reply) => {
-    const query = goalUserIdQuerySchema.safeParse(request.query)
+    const query = goalQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return validationError(reply, query.error.flatten())
     }
 
-    const goals = await goalService.getGoalsWithProgress(query.data)
+    const goals = await goalService.getGoalsWithProgress({
+      userId: currentUser(request).id,
+      status: query.data.status,
+    })
 
     return reply.send({ data: goals })
   })
 
   app.get("/api/goals/summary", async (request, reply) => {
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!query.success) {
       return validationError(reply, query.error.flatten())
     }
 
-    const summary = await goalService.getGoalsSummary(query.data.userId)
+    const summary = await goalService.getGoalsSummary(currentUser(request).id)
 
     return reply.send({ data: summary })
   })
 
   app.get("/api/goals/:id", async (request, reply) => {
     const params = goalIdParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.safeParse(request.query)
+    const query = goalQuerySchema.safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -51,7 +59,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const goal = await goalService.getGoalWithProgress(query.data.userId, params.data.id)
+    const goal = await goalService.getGoalWithProgress(currentUser(request).id, params.data.id)
 
     if (!goal) {
       return notFound(reply)
@@ -61,7 +69,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.post("/api/goals", async (request, reply) => {
-    const query = goalUserIdQuerySchema.safeParse(request.query)
+    const query = goalQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return validationError(reply, query.error.flatten())
@@ -75,7 +83,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
     try {
       const goal = await goalService.createGoal({
-        userId: query.data.userId,
+        userId: currentUser(request).id,
         name: parsed.data.name,
         targetAmount: parsed.data.targetAmount,
         currency: parsed.data.currency,
@@ -91,7 +99,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
   app.patch("/api/goals/:id", async (request, reply) => {
     const params = goalIdParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -107,7 +115,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
     }
 
     try {
-      const goal = await goalService.updateGoal(query.data.userId, params.data.id, {
+      const goal = await goalService.updateGoal(currentUser(request).id, params.data.id, {
         name: parsed.data.name,
         targetAmount: parsed.data.targetAmount,
         currency: parsed.data.currency,
@@ -132,7 +140,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
   app.delete("/api/goals/:id", async (request, reply) => {
     const params = goalIdParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -141,7 +149,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const deleted = await goalService.deleteGoal(query.data.userId, params.data.id)
+    const deleted = await goalService.deleteGoal(currentUser(request).id, params.data.id)
 
     if (!deleted) {
       return notFound(reply)
@@ -152,7 +160,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
   app.get("/api/goals/:goalId/contributions", async (request, reply) => {
     const params = goalContributionParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -162,7 +170,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
     }
 
     const contributions = await goalContributionService.listContributions(
-      query.data.userId,
+      currentUser(request).id,
       params.data.goalId,
     )
 
@@ -175,7 +183,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
   app.get("/api/goals/:goalId/progress", async (request, reply) => {
     const params = goalContributionParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -185,7 +193,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
     }
 
     const progress = await goalContributionService.getGoalProgress(
-      query.data.userId,
+      currentUser(request).id,
       params.data.goalId,
     )
 
@@ -200,7 +208,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
     const params = goalContributionParamsSchema
       .required({ contributionId: true })
       .safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -210,7 +218,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
     }
 
     const contribution = await goalContributionService.getContribution(
-      query.data.userId,
+      currentUser(request).id,
       params.data.goalId,
       params.data.contributionId,
     )
@@ -224,7 +232,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
   app.post("/api/goals/:goalId/contributions", async (request, reply) => {
     const params = goalContributionParamsSchema.safeParse(request.params)
-    const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+    const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
     if (!params.success || !query.success) {
       return validationError(reply, {
@@ -241,7 +249,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
 
     try {
       const contribution = await goalContributionService.createContribution({
-        userId: query.data.userId,
+        userId: currentUser(request).id,
         goalId: params.data.goalId,
         amount: parsed.data.amount,
         currency: parsed.data.currency,
@@ -268,7 +276,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
       const params = goalContributionParamsSchema
         .required({ contributionId: true })
         .safeParse(request.params)
-      const query = goalUserIdQuerySchema.omit({ status: true }).safeParse(request.query)
+      const query = goalQuerySchema.omit({ status: true }).safeParse(request.query)
 
       if (!params.success || !query.success) {
         return validationError(reply, {
@@ -278,7 +286,7 @@ export const goalsRoute: FastifyPluginAsync = async (app) => {
       }
 
       const deleted = await goalContributionService.deleteContribution(
-        query.data.userId,
+        currentUser(request).id,
         params.data.goalId,
         params.data.contributionId,
       )

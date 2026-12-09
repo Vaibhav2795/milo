@@ -1,7 +1,10 @@
 import type { FastifyPluginAsync } from "fastify"
 
+import { currentUser, requireAuth } from "../modules/auth/require-auth.js"
 import { financialService, insightsService } from "../modules/index.js"
 import { financialQuerySchema } from "../modules/financial/financial.schemas.js"
+
+const financialPeriodQuerySchema = financialQuerySchema.omit({ userId: true })
 
 function resolvePeriod(input: { year?: number; month?: number }) {
   const now = new Date()
@@ -13,8 +16,10 @@ function resolvePeriod(input: { year?: number; month?: number }) {
 }
 
 export const financialRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.get("/api/financial/summary", async (request, reply) => {
-    const parsed = financialQuerySchema.safeParse(request.query)
+    const parsed = financialPeriodQuerySchema.safeParse(request.query)
 
     if (!parsed.success) {
       return reply.status(400).send({
@@ -26,11 +31,10 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const { userId } = parsed.data
     const { year, month } = resolvePeriod(parsed.data)
 
     const summary = await financialService.getMonthlySummary(
-      userId,
+      currentUser(request).id,
       year,
       month,
     )
@@ -41,7 +45,7 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.get("/api/financial/categories", async (request, reply) => {
-    const parsed = financialQuerySchema.safeParse(request.query)
+    const parsed = financialPeriodQuerySchema.safeParse(request.query)
 
     if (!parsed.success) {
       return reply.status(400).send({
@@ -53,11 +57,10 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const { userId } = parsed.data
     const { year, month } = resolvePeriod(parsed.data)
 
     const categories = await financialService.getCategorySummary(
-      userId,
+      currentUser(request).id,
       year,
       month,
     )
@@ -71,7 +74,7 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.get("/api/financial/merchants", async (request, reply) => {
-    const parsed = financialQuerySchema.safeParse(request.query)
+    const parsed = financialPeriodQuerySchema.safeParse(request.query)
 
     if (!parsed.success) {
       return reply.status(400).send({
@@ -83,11 +86,10 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const { userId } = parsed.data
     const { year, month } = resolvePeriod(parsed.data)
 
     const merchants = await financialService.getMerchantSummary(
-      userId,
+      currentUser(request).id,
       year,
       month,
     )
@@ -104,7 +106,7 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.get("/api/financial/insights", async (request, reply) => {
-    const parsed = financialQuerySchema.safeParse(request.query)
+    const parsed = financialPeriodQuerySchema.safeParse(request.query)
 
     if (!parsed.success) {
       return reply.status(400).send({
@@ -116,7 +118,7 @@ export const financialRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const insights = await insightsService.getInsights(parsed.data.userId)
+    const insights = await insightsService.getInsights(currentUser(request).id)
 
     return reply.send({
       data: insights,

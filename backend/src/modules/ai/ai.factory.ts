@@ -5,17 +5,20 @@ import type { AIProvider } from "./ai.provider.js"
 import { AIService } from "./ai.service.js"
 import { DeepSeekProvider } from "./providers/deepseek.provider.js"
 import { GeminiProvider } from "./providers/gemini.provider.js"
+import { IsoquantProvider } from "./providers/isoquant.provider.js"
 import { OllamaProvider } from "./providers/ollama.provider.js"
 import { OpenAIProvider } from "./providers/openai.provider.js"
 
 export interface AIProviderConfig {
-  AI_PROVIDER?: "openai" | "deepseek" | "gemini" | "ollama"
+  AI_PROVIDER?: "openai" | "deepseek" | "gemini" | "ollama" | "isoquant"
   OPENAI_API_KEY?: string
   OPENAI_MODEL: string
   DEEPSEEK_API_KEY?: string
   DEEPSEEK_MODEL: string
   GEMINI_API_KEY?: string
   GEMINI_MODEL: string
+  ISOQUANT_API_KEY?: string
+  ISOQUANT_MODEL: string
   OLLAMA_BASE_URL?: string
   OLLAMA_MODEL?: string
 }
@@ -43,6 +46,14 @@ export function createAIProvider(config: AIProviderConfig): AIProvider | null {
     }
 
     return new GeminiProvider(config.GEMINI_API_KEY, config.GEMINI_MODEL)
+  }
+
+  if (config.AI_PROVIDER === "isoquant") {
+    if (!config.ISOQUANT_API_KEY) {
+      return missingKey("isoquant", "ISOQUANT_API_KEY")
+    }
+
+    return new IsoquantProvider(config.ISOQUANT_API_KEY, config.ISOQUANT_MODEL)
   }
 
   if (config.AI_PROVIDER === "ollama") {

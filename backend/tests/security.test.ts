@@ -1,4 +1,10 @@
+import { Writable } from "node:stream"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import pino from "pino"
+
+import { loggerRedact } from "../src/app.js"
+
+import { withSessionCookie } from "./with-session.js"
 import Fastify from "fastify"
 
 import { createTelegramWebhook } from "../src/modules/telegram/telegram.webhook.factory.js"
@@ -29,6 +35,12 @@ vi.mock("../src/modules/index.js", () => ({
   goalContributionService: {},
   categoryService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -51,7 +63,7 @@ describe("Security & error handling", () => {
       const { buildApp } = await import("../src/app.js")
       const instance = buildApp()
       await instance.ready()
-      return instance
+      return withSessionCookie(instance)
     }
 
     beforeEach(async () => {
@@ -207,6 +219,28 @@ describe("Security & error handling", () => {
 
       // Invalid body is acknowledged with 200 after secret check
       expect(authorized.statusCode).toBe(200)
+    })
+
+    it("redacts challenge tokens and the bot token from logs", () => {
+      const lines: string[] = []
+      const stream = new Writable({
+        write(chunk, _encoding, callback) {
+          lines.push(chunk.toString())
+          callback()
+        },
+      })
+      const log = pino({ redact: loggerRedact }, stream)
+      const challenge = "raw-link-challenge-secret"
+      const tokenHash = "stored-challenge-hash"
+      const botToken = "123456:telegram-bot-token"
+
+      log.info({ challenge, tokenHash, TELEGRAM_BOT_TOKEN: botToken }, "telegram link")
+
+      const output = lines.join("")
+      expect(output).not.toContain(challenge)
+      expect(output).not.toContain(tokenHash)
+      expect(output).not.toContain(botToken)
+      expect(output).toContain("[Redacted]")
     })
 
     it("never includes the bot token in Telegram client errors", async () => {

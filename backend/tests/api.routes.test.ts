@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { withSessionCookie } from "./with-session.js"
+
 const userId = "ac76ac05-412e-423f-8c9e-362df136c86e"
 const transactionId = "49c543cb-4ab0-402f-9b2e-14068b5ec7db"
 
@@ -26,6 +28,12 @@ vi.mock("../src/modules/index.js", () => ({
   goalContributionService: {},
   categoryService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -47,7 +55,7 @@ describe("API routes", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {

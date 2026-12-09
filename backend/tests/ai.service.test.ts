@@ -276,6 +276,10 @@ describe("AIService", () => {
       { text: "Show my car goal", intent: "GET_GOAL", extra: { goalName: "Car" } },
       { text: "Show my MacBook goal", intent: "GET_GOAL", extra: { goalName: "MacBook" } },
       { text: "Update my car goal to 5 lakh", intent: "UPDATE_GOAL", extra: { goalName: "Car", changes: { targetAmount: "500000" } } },
+      { text: "set my goal to buy a car", intent: "CREATE_GOAL", extra: { goal: { name: "Car", targetAmount: null } } },
+      { text: "set my goal for a car", intent: "CREATE_GOAL", extra: { goal: { name: "Car", targetAmount: null } } },
+      { text: "I want my goal to be buying a car", intent: "CREATE_GOAL", extra: { goal: { name: "Car", targetAmount: null } } },
+      { text: "make my goal buying a car", intent: "CREATE_GOAL", extra: { goal: { name: "Car", targetAmount: null } } },
       { text: "Change my car goal to 6 lakh", intent: "UPDATE_GOAL", extra: { goalName: "Car", changes: { targetAmount: "600000" } } },
       { text: "Delete my car goal", intent: "DELETE_GOAL", extra: { goalName: "Car" } },
       { text: "Remove my car goal", intent: "DELETE_GOAL", extra: { goalName: "Car" } },
@@ -300,6 +304,16 @@ describe("AIService", () => {
         ...item.extra,
       })
     }
+  })
+
+  it("does not treat an unnamed goal change as a filled-in update", async () => {
+    const service = new AIService(providerReturning(JSON.stringify({ intent: "UNKNOWN" })))
+    await expect(service.parseFinancialIntent("change my goal to buy a car")).resolves.toEqual({
+      intent: "UPDATE_GOAL",
+      goalId: null,
+      goalName: null,
+      changes: {},
+    })
   })
 
   it("keeps a goal list as GET_GOALS even when the model picks another intent", async () => {

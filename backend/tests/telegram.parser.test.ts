@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { parseCommand } from "../src/modules/telegram/telegram.parser.js"
+import { parseCommand, parseLinkCommand } from "../src/modules/telegram/telegram.parser.js"
 
 describe("parseCommand", () => {
   it("parses /start", () => {
@@ -69,5 +69,22 @@ describe("parseCommand", () => {
       amount: "0",
       merchant: "Swiggy",
     })
+  })
+})
+
+describe("parseLinkCommand", () => {
+  it("reads the one-time token and accepts the bot suffix", () => {
+    expect(parseLinkCommand("/link abc123")).toEqual({ kind: "token", token: "abc123" })
+    expect(parseLinkCommand("/link@milo_bot abc123")).toEqual({ kind: "token", token: "abc123" })
+  })
+
+  it("rejects a link command without a token", () => {
+    expect(parseLinkCommand("/link")).toEqual({ kind: "invalid" })
+    expect(parseLinkCommand("/link   ")).toEqual({ kind: "invalid" })
+  })
+
+  it("ignores messages that are not link commands", () => {
+    expect(parseLinkCommand("/expense 450 Swiggy")).toBeNull()
+    expect(parseLinkCommand("I spent 450")).toBeNull()
   })
 })

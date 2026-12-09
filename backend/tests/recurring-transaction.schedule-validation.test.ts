@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { withSessionCookie } from "./with-session.js"
 import { Prisma } from "../src/generated/prisma/client.js"
 
 import { RecurringTransactionService } from "../src/modules/recurring-transactions/recurring-transaction.service.js"
@@ -43,6 +45,12 @@ vi.mock("../src/modules/index.js", () => ({
   insightsService: {},
   preferencesService: {},
   telegramUpdateRepository: {},
+  sessionService: {
+    resolveAuthenticatedUser: async (token: string) =>
+      token === "test-session"
+        ? { id: "ac76ac05-412e-423f-8c9e-362df136c86e", email: "user@example.com" }
+        : null,
+  },
   chatMessageRepository: {},
 }))
 
@@ -101,7 +109,7 @@ describe("recurring schedule validation", () => {
     const { buildApp } = await import("../src/app.js")
     const instance = buildApp()
     await instance.ready()
-    return instance
+    return withSessionCookie(instance)
   }
 
   beforeEach(async () => {
@@ -317,13 +325,14 @@ describe("recurring schedule validation", () => {
     expect(repository.update).toHaveBeenCalled()
   })
 
-  it("does not update another user's recurring transaction", async () => {
+  it("ignores a spoofed userId and updates the authenticated user's recurring transaction", async () => {
     const response = await patch(
-      { nextRunDate: "2026-09-01T00:00:00.000Z" },
+      { nextRunDate: "2026-11-01T00:00:00.000Z" },
       otherUserId,
     )
 
-    expect(response.statusCode).toBe(404)
-    expect(repository.update).not.toHaveBeenCalled()
+    expect(response.statusCode).toBe(200)
+    expect(repository.findById).toHaveBeenCalledWith(userId, recurringId)
+    expect(repository.update).toHaveBeenCalled()
   })
 })

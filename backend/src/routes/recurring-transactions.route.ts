@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from "fastify"
 
+import { currentUser, requireAuth } from "../modules/auth/require-auth.js"
 import {
   categoryService,
   recurringTransactionService,
@@ -11,6 +12,8 @@ import {
   recurringTransactionQuerySchema,
   updateRecurringTransactionSchema,
 } from "../modules/recurring-transactions/recurring-transaction.schemas.js"
+
+const recurringQuerySchema = recurringTransactionQuerySchema.omit({ userId: true })
 import type { UpdateRecurringTransactionInput } from "../modules/recurring-transactions/recurring-transaction.types.js"
 import {
   isRecurringScheduleMessage,
@@ -37,8 +40,10 @@ type RecurringRecord = {
 }
 
 export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.post("/api/recurring-transactions", async (request, reply) => {
-    const query = recurringTransactionQuerySchema.safeParse(request.query)
+    const query = recurringQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return validationError(reply, "Invalid query parameters", query.error.flatten())
@@ -50,14 +55,14 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
       return schemaError(reply, parsed.error)
     }
 
-    const user = await userService.getUserById(query.data.userId)
+    const user = await userService.getUserById(currentUser(request).id)
 
     if (!user) {
       return notFound(reply, "User not found")
     }
 
     if (parsed.data.categoryId) {
-      const category = await categoryService.getCategoryById(parsed.data.categoryId)
+      const category = await categoryService.findForUser(user.id, parsed.data.categoryId)
 
       if (!category) {
         return notFound(reply, "Category not found")
@@ -66,7 +71,7 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
 
     try {
     const created = await recurringTransactionService.createRecurringTransaction({
-      userId: query.data.userId,
+      userId: currentUser(request).id,
       categoryId: parsed.data.categoryId,
       type: parsed.data.type,
       amount: parsed.data.amount,
@@ -90,20 +95,20 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.get("/api/recurring-transactions", async (request, reply) => {
-    const query = recurringTransactionQuerySchema.safeParse(request.query)
+    const query = recurringQuerySchema.safeParse(request.query)
 
     if (!query.success) {
       return validationError(reply, "Invalid query parameters", query.error.flatten())
     }
 
-    const user = await userService.getUserById(query.data.userId)
+    const user = await userService.getUserById(currentUser(request).id)
 
     if (!user) {
       return notFound(reply, "User not found")
     }
 
     const records = await recurringTransactionService.getRecurringTransactions({
-      userId: query.data.userId,
+      userId: currentUser(request).id,
       isActive: query.data.isActive,
     })
 
@@ -122,14 +127,14 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
       return validationError(reply, "Invalid request parameters", parsed.details)
     }
 
-    const user = await userService.getUserById(parsed.userId)
+    const user = await userService.getUserById(currentUser(request).id)
 
     if (!user) {
       return notFound(reply, "User not found")
     }
 
     const record = await recurringTransactionService.getRecurringTransactionById(
-      parsed.userId,
+      currentUser(request).id,
       parsed.id,
     )
 
@@ -155,14 +160,14 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
       return schemaError(reply, body.error)
     }
 
-    const user = await userService.getUserById(parsed.userId)
+    const user = await userService.getUserById(currentUser(request).id)
 
     if (!user) {
       return notFound(reply, "User not found")
     }
 
     if (body.data.categoryId) {
-      const category = await categoryService.getCategoryById(body.data.categoryId)
+      const category = await categoryService.findForUser(user.id, body.data.categoryId)
 
       if (!category) {
         return notFound(reply, "Category not found")
@@ -171,7 +176,7 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
 
     try {
     const updated = await recurringTransactionService.updateRecurringTransaction(
-      parsed.userId,
+      currentUser(request).id,
       parsed.id,
       toUpdateInput(body.data),
     )
@@ -195,14 +200,14 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
       return validationError(reply, "Invalid request parameters", parsed.details)
     }
 
-    const user = await userService.getUserById(parsed.userId)
+    const user = await userService.getUserById(currentUser(request).id)
 
     if (!user) {
       return notFound(reply, "User not found")
     }
 
     const deleted = await recurringTransactionService.deleteRecurringTransaction(
-      parsed.userId,
+      currentUser(request).id,
       parsed.id,
     )
 
@@ -216,7 +221,7 @@ export const recurringTransactionsRoute: FastifyPluginAsync = async (app) => {
 
 function parseIdRequest(request: { params: unknown; query: unknown }) {
   const params = recurringTransactionIdParamsSchema.safeParse(request.params)
-  const query = recurringTransactionQuerySchema.safeParse(request.query)
+  const query = recurringQuerySchema.safeParse(request.query)
 
   if (!params.success || !query.success) {
     return {
@@ -231,7 +236,6 @@ function parseIdRequest(request: { params: unknown; query: unknown }) {
   return {
     ok: true as const,
     id: params.data.id,
-    userId: query.data.userId,
   }
 }
 

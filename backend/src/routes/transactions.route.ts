@@ -1,17 +1,21 @@
 import type { FastifyPluginAsync } from "fastify"
 
-import { transactionService } from "../modules/index.js"
+import { requireAuth, currentUser } from "../modules/auth/require-auth.js"
+import { categoryService, transactionService } from "../modules/index.js"
 import {
   createTransactionSchema,
   transactionIdParamsSchema,
   transactionQuerySchema,
-  transactionUserIdQuerySchema,
   updateTransactionSchema,
 } from "../modules/transactions/transaction.schemas.js"
 
+const transactionListQuerySchema = transactionQuerySchema.omit({ userId: true })
+
 export const transactionsRoute: FastifyPluginAsync = async (app) => {
+  app.addHook("preHandler", requireAuth)
+
   app.get("/api/transactions", async (request, reply) => {
-    const parsed = transactionQuerySchema.safeParse(request.query)
+    const parsed = transactionListQuerySchema.safeParse(request.query)
 
     if (!parsed.success) {
       return reply.status(400).send({
@@ -23,10 +27,10 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
-    const { userId, page, limit, type, categoryId, from, to } = parsed.data
+    const { page, limit, type, categoryId, from, to } = parsed.data
 
     const result = await transactionService.getTransactions({
-      userId,
+      userId: currentUser(request).id,
       page,
       limit,
       type,
@@ -47,23 +51,19 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
 
   app.get("/api/transactions/:id", async (request, reply) => {
     const params = transactionIdParamsSchema.safeParse(request.params)
-    const query = transactionUserIdQuerySchema.safeParse(request.query)
 
-    if (!params.success || !query.success) {
+    if (!params.success) {
       return reply.status(400).send({
         error: {
           code: "VALIDATION_ERROR",
           message: "Invalid request parameters",
-          details: {
-            ...(params.success ? {} : { params: params.error.flatten() }),
-            ...(query.success ? {} : { query: query.error.flatten() }),
-          },
+          details: params.error.flatten(),
         },
       })
     }
 
     const transaction = await transactionService.getTransactionById(
-      query.data.userId,
+      currentUser(request).id,
       params.data.id,
     )
 
@@ -82,18 +82,6 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
   })
 
   app.post("/api/transactions", async (request, reply) => {
-    const query = transactionUserIdQuerySchema.safeParse(request.query)
-
-    if (!query.success) {
-      return reply.status(400).send({
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid query parameters",
-          details: query.error.flatten(),
-        },
-      })
-    }
-
     const parsed = createTransactionSchema.safeParse(request.body)
 
     if (!parsed.success) {
@@ -106,8 +94,12 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
+    if (parsed.data.categoryId && !(await categoryService.findForUser(currentUser(request).id, parsed.data.categoryId))) {
+      return reply.status(400).send({ error: { code: "VALIDATION_ERROR", message: "Category not found" } })
+    }
+
     const transaction = await transactionService.createTransaction({
-      userId: query.data.userId,
+      userId: currentUser(request).id,
       type: parsed.data.type,
       amount: parsed.data.amount,
       currency: parsed.data.currency,
@@ -129,17 +121,13 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
 
   app.patch("/api/transactions/:id", async (request, reply) => {
     const params = transactionIdParamsSchema.safeParse(request.params)
-    const query = transactionUserIdQuerySchema.safeParse(request.query)
 
-    if (!params.success || !query.success) {
+    if (!params.success) {
       return reply.status(400).send({
         error: {
           code: "VALIDATION_ERROR",
           message: "Invalid request parameters",
-          details: {
-            ...(params.success ? {} : { params: params.error.flatten() }),
-            ...(query.success ? {} : { query: query.error.flatten() }),
-          },
+          details: params.error.flatten(),
         },
       })
     }
@@ -156,8 +144,12 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
       })
     }
 
+    if (parsed.data.categoryId && !(await categoryService.findForUser(currentUser(request).id, parsed.data.categoryId))) {
+      return reply.status(400).send({ error: { code: "VALIDATION_ERROR", message: "Category not found" } })
+    }
+
     const transaction = await transactionService.updateTransaction(
-      query.data.userId,
+      currentUser(request).id,
       params.data.id,
       {
         type: parsed.data.type,
@@ -188,23 +180,19 @@ export const transactionsRoute: FastifyPluginAsync = async (app) => {
 
   app.delete("/api/transactions/:id", async (request, reply) => {
     const params = transactionIdParamsSchema.safeParse(request.params)
-    const query = transactionUserIdQuerySchema.safeParse(request.query)
 
-    if (!params.success || !query.success) {
+    if (!params.success) {
       return reply.status(400).send({
         error: {
           code: "VALIDATION_ERROR",
           message: "Invalid request parameters",
-          details: {
-            ...(params.success ? {} : { params: params.error.flatten() }),
-            ...(query.success ? {} : { query: query.error.flatten() }),
-          },
+          details: params.error.flatten(),
         },
       })
     }
 
     const deleted = await transactionService.deleteTransaction(
-      query.data.userId,
+      currentUser(request).id,
       params.data.id,
     )
 
