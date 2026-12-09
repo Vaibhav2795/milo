@@ -1,16 +1,18 @@
 import { useId, useState, type FC, type FormEvent } from "react"
 import { deleteRecurringTransaction, updateRecurringTransaction } from "../../api/recurring"
-import { Select } from "../Select"
 import { useCategories } from "../../hooks/useCategories"
 import { ApiError } from "../../lib/apiClient"
+import { longLabel, todayKey } from "../../lib/calendar"
+import { formatSignedAmount } from "../../lib/formatInr"
 import { refreshFinancialData } from "../../lib/refreshData"
+import { transactionGlyph, transactionTone } from "../../lib/transactionDisplay"
 import type { Frequency, RecurringSummary } from "../../types/chat"
 import type { UpdateRecurringBody } from "../../types/recurring"
+import { CategoryField } from "../CategoryField"
+import { DatePicker } from "../DatePicker"
+import { IconTile } from "../Glyph"
 import Modal from "../Modal"
 import { FREQUENCY } from "./ItemLine"
-
-const labelClass = "block text-muted mb-1"
-const labelStyle = { fontSize: "var(--text-2xs)", letterSpacing: "var(--tracking-label)", textTransform: "uppercase" as const, fontWeight: 600 }
 
 function toDateInput(iso: string): string {
   const date = new Date(iso)
@@ -19,11 +21,24 @@ function toDateInput(iso: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Who the money goes to or comes from, in words that fit the type. */
+const PARTY = { EXPENSE: "Paid to", INCOME: "Received from", TRANSFER: "Sent to" } as const
+
+const AMOUNT_COLOR = {
+  EXPENSE: "var(--color-foreground)",
+  INCOME: "var(--color-income)",
+  TRANSFER: "var(--color-transfer)",
+} as const
+
+/** "every month", beside the amount. */
+const EVERY: Record<Frequency, string> = { DAILY: "every day", WEEKLY: "every week", MONTHLY: "every month", YEARLY: "every year" }
+
 type Busy = "save" | "pause" | "delete" | null
 
 /**
- * One repeating payment, opened from a list: change its name, amount, category,
- * how often and the next date; pause or resume it; or delete it.
+ * One repeating payment, laid out like a transaction's receipt: what it is and
+ * how much at the top, how often as a switch, then the details as rows. Change
+ * any of them, pause or resume it, or delete it.
  */
 export const RecurringSheet: FC<{
   item: RecurringSummary
@@ -32,13 +47,15 @@ export const RecurringSheet: FC<{
   onDeleted: () => void
 }> = ({ item, onClose, onChanged, onDeleted }) => {
   const id = useId()
+  const titleId = `${id}-title`
   const { categories } = useCategories()
   const initialCategory = categories.find((category) => category.name === item.category)?.id ?? ""
   const [merchant, setMerchant] = useState(item.merchant ?? "")
   const [amount, setAmount] = useState(item.amount)
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [frequency, setFrequency] = useState<Frequency>(item.frequency)
-  const [next, setNext] = useState(toDateInput(item.nextRunDate))
+  const initialNext = toDateInput(item.nextRunDate)
+  const [next, setNext] = useState(initialNext)
   const initialEnd = item.endDate ? toDateInput(item.endDate) : ""
   const [end, setEnd] = useState(initialEnd)
   const [busy, setBusy] = useState<Busy>(null)
@@ -46,23 +63,33 @@ export const RecurringSheet: FC<{
   const [error, setError] = useState<string | null>(null)
 
   const chosenCategory = categoryId ?? initialCategory
+  const categoryName = categories.find((category) => category.id === chosenCategory)?.name ?? item.category
   const cleanAmount = amount.replace(/[,\s₹]/g, "")
   const amountValid = /^\d{1,12}(?:\.\d{1,2})?$/.test(cleanAmount) && Number(cleanAmount) > 0
   // Dates as YYYY-MM-DD compare correctly as text.
   const endBeforeNext = end !== "" && next !== "" && end < next
   const valid = amountValid && merchant.trim().length > 0 && next !== "" && !endBeforeNext
 
-  async function run(kind: Exclude<Busy, null>, body: UpdateRecurringBody | null) {
+  const body: UpdateRecurringBody = {}
+  if (merchant.trim() !== (item.merchant ?? "")) body.merchant = merchant.trim()
+  if (cleanAmount !== item.amount && Number(cleanAmount) !== Number(item.amount)) body.amount = cleanAmount
+  if (chosenCategory !== initialCategory) body.categoryId = chosenCategory || null
+  if (frequency !== item.frequency) body.frequency = frequency
+  if (next !== initialNext) body.nextRunDate = new Date(`${next}T12:00:00`).toISOString()
+  if (end !== initialEnd) body.endDate = end ? new Date(`${end}T12:00:00`).toISOString() : null
+  const dirty = Object.keys(body).length > 0
+
+  async function run(kind: Exclude<Busy, null>, change: UpdateRecurringBody | null) {
     setBusy(kind)
     setError(null)
     try {
-      if (body === null) {
+      if (change === null) {
         await deleteRecurringTransaction(item.id)
         refreshFinancialData()
         onDeleted()
         return
       }
-      const { data } = await updateRecurringTransaction(item.id, body)
+      const { data } = await updateRecurringTransaction(item.id, change)
       refreshFinancialData()
       onChanged({
         id: data.id,
@@ -84,158 +111,176 @@ export const RecurringSheet: FC<{
 
   function save(event?: FormEvent) {
     event?.preventDefault()
-    if (!valid || busy) return
-    const body: UpdateRecurringBody = {}
-    if (merchant.trim() !== (item.merchant ?? "")) body.merchant = merchant.trim()
-    if (cleanAmount !== item.amount && Number(cleanAmount) !== Number(item.amount)) body.amount = cleanAmount
-    if (chosenCategory !== initialCategory) body.categoryId = chosenCategory || null
-    if (frequency !== item.frequency) body.frequency = frequency
-    if (next !== toDateInput(item.nextRunDate)) body.nextRunDate = new Date(`${next}T12:00:00`).toISOString()
-    if (end !== initialEnd) body.endDate = end ? new Date(`${end}T12:00:00`).toISOString() : null
-    if (Object.keys(body).length === 0) return onClose()
+    if (busy) return
+    if (!dirty) return onClose()
+    if (!valid) return
     void run("save", body)
   }
 
-  const title = item.merchant ?? "Repeating payment"
+  const meta = item.isActive
+    ? [FREQUENCY[frequency], next && `next ${longLabel(next)}`, end && `ends ${longLabel(end)}`]
+    : ["Paused", end && `ends ${longLabel(end)}`]
 
   return (
-    <Modal onClose={onClose} labelledBy={`${id}-title`} dismissible={busy === null}>
-      <h2 id={`${id}-title`} className="font-semibold pb-3 truncate" style={{ fontSize: "var(--text-title, 1.0625rem)" }}>
-        {title}
-        {!item.isActive && <span className="text-muted font-normal"> · Paused</span>}
-      </h2>
-      <form onSubmit={save} noValidate className="flex flex-col gap-3">
-        <div className="edit-fields grid grid-cols-2 gap-3">
-          <div className="edit-field col-span-2">
-            <label htmlFor={`${id}-name`} className={labelClass} style={labelStyle}>
-              Name
-            </label>
-            <input
-              id={`${id}-name`}
-              value={merchant}
-              autoComplete="off"
-              onChange={(event) => setMerchant(event.target.value)}
-              className="field w-full rounded-xl px-3 py-2"
-            />
-          </div>
-          <div className="edit-field">
-            <label htmlFor={`${id}-amount`} className={labelClass} style={labelStyle}>
-              Amount
-            </label>
-            <input
-              id={`${id}-amount`}
-              value={amount}
-              inputMode="decimal"
-              autoComplete="off"
-              aria-invalid={!amountValid}
-              onChange={(event) => setAmount(event.target.value)}
-              className="field w-full rounded-xl px-3 py-2 tabular-nums"
-            />
-          </div>
-          <div className="edit-field">
-            <label htmlFor={`${id}-category`} className={labelClass} style={labelStyle}>
-              Category
-            </label>
-            <Select
-              id={`${id}-category`}
-              value={chosenCategory}
-              onChange={setCategoryId}
-              options={[{ value: "", label: "None" }, ...categories.map((category) => ({ value: category.id, label: category.name }))]}
-            />
-          </div>
-          <div className="edit-field">
-            <label htmlFor={`${id}-frequency`} className={labelClass} style={labelStyle}>
-              How often
-            </label>
-            <Select
-              id={`${id}-frequency`}
-              value={frequency}
-              onChange={(value) => setFrequency(value as Frequency)}
-              options={(Object.keys(FREQUENCY) as Frequency[]).map((value) => ({ value, label: FREQUENCY[value] }))}
-            />
-          </div>
-          <div className="edit-field">
-            <label htmlFor={`${id}-next`} className={labelClass} style={labelStyle}>
+    <Modal onClose={onClose} labelledBy={titleId} dismissible={busy === null}>
+      {/* The header is also where a phone drags the sheet down from. */}
+      <header className="detail-hero relative flex flex-col items-center text-center pt-1 pb-5">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="detail-close absolute -top-1 -right-1 p-2 rounded-full text-subtle transition-colors"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+        <span className="detail-icon">
+          <IconTile icon={transactionGlyph(item.type, categoryName)} tone={transactionTone(item.type, categoryName)} size={56} />
+        </span>
+        <div className="detail-titles min-w-0 max-w-full">
+          <h2 id={titleId} className="detail-name mt-3 max-w-full truncate px-8 font-semibold text-foreground" style={{ fontSize: "var(--text-title-sm)" }}>
+            {merchant.trim() || "No name yet"}
+          </h2>
+          <p className="detail-meta text-muted" style={{ fontSize: "var(--text-ui)" }}>
+            {meta.filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <p className="detail-amount tabular-nums font-bold" style={{ color: amountValid ? AMOUNT_COLOR[item.type] : "var(--color-subtle)" }} aria-live="polite">
+          {amountValid ? formatSignedAmount(item.type, cleanAmount) : "₹ —"}
+          <span className="detail-amount-every">{EVERY[frequency]}</span>
+        </p>
+      </header>
+
+      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+        <div role="radiogroup" aria-label="How often" className="segmented flex rounded-xl p-1 gap-1">
+          {(Object.keys(FREQUENCY) as Frequency[]).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={frequency === value}
+              onClick={() => setFrequency(value)}
+              className="flex-1 rounded-lg py-1.5 font-semibold transition-colors"
+              style={{ fontSize: "var(--text-ui)" }}
+            >
+              {FREQUENCY[value]}
+            </button>
+          ))}
+        </div>
+
+        <div className="detail-group rounded-2xl">
+          <label className={`detail-row ${!amountValid ? "invalid" : ""}`}>
+            <span className="detail-label">Amount</span>
+            <span className="detail-value flex items-baseline justify-end gap-0.5">
+              <span className="text-muted" aria-hidden="true">
+                ₹
+              </span>
+              <input
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                inputMode="decimal"
+                aria-invalid={!amountValid}
+                size={Math.max(amount.length, 2)}
+                className="detail-input detail-amount-input tabular-nums font-semibold"
+              />
+            </span>
+          </label>
+
+          <label className="detail-row">
+            <span className="detail-label">{PARTY[item.type]}</span>
+            <input value={merchant} onChange={(event) => setMerchant(event.target.value)} placeholder="Add a name" className="detail-input detail-value" />
+          </label>
+
+          <CategoryField idPrefix={id} value={chosenCategory || null} categories={categories} onChange={setCategoryId} />
+
+          <div className="detail-row">
+            <label htmlFor={`${id}-next`} className="detail-label">
               Next payment
             </label>
-            <input
-              id={`${id}-next`}
-              type="date"
-              value={next}
-              min={toDateInput(new Date().toISOString())}
-              onChange={(event) => setNext(event.target.value)}
-              className="field w-full rounded-xl px-3 py-2"
-            />
+            <DatePicker id={`${id}-next`} variant="row" value={next} onChange={setNext} min={todayKey()} />
           </div>
-          <div className="edit-field col-span-2">
-            <label htmlFor={`${id}-end`} className={labelClass} style={labelStyle}>
-              Last payment (optional)
+
+          <div className={`detail-row ${endBeforeNext ? "invalid" : ""}`}>
+            <label htmlFor={`${id}-end`} className="detail-label">
+              Last payment
             </label>
-            <input
-              id={`${id}-end`}
-              type="date"
-              value={end}
-              min={next || undefined}
-              onChange={(event) => setEnd(event.target.value)}
-              data-empty={end === "" || undefined}
-              aria-invalid={endBeforeNext || undefined}
-              aria-describedby={endBeforeNext ? `${id}-end-error` : undefined}
-              className="field w-full rounded-xl px-3 py-2"
-            />
-            {endBeforeNext && (
-              <p id={`${id}-end-error`} className="text-danger mt-1" style={{ fontSize: "var(--text-2xs)" }}>
-                The last payment can’t be before the next one.
-              </p>
-            )}
+            <DatePicker id={`${id}-end`} variant="row" value={end} onChange={setEnd} min={next || undefined} placeholder="No end date" clearable />
           </div>
+          {endBeforeNext && (
+            <p className="detail-error" role="alert">
+              The last payment can’t be before the next one.
+            </p>
+          )}
         </div>
+
         {error && (
           <p role="alert" className="text-danger" style={{ fontSize: "var(--text-ui)" }}>
             {error}
           </p>
         )}
-        {confirmDelete ? (
-          <div className="sheet-buttons flex items-center justify-end gap-2">
-            <span className="flex-1 text-muted" style={{ fontSize: "var(--text-ui)" }}>
-              Delete {title}? Past payments stay.
-            </span>
-            <button type="button" onClick={() => setConfirmDelete(false)} disabled={busy !== null} className="btn-ghost rounded-xl px-3.5 py-2 font-semibold" style={{ fontSize: "var(--text-ui)" }}>
-              Keep
-            </button>
-            <button type="button" onClick={() => void run("delete", null)} disabled={busy !== null} className="btn-danger rounded-xl px-4 py-2 font-semibold" style={{ fontSize: "var(--text-ui)" }}>
-              {busy === "delete" ? "Deleting…" : "Delete"}
-            </button>
-          </div>
-        ) : (
-          <div className="sheet-buttons flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              disabled={busy !== null}
-              className="btn-ghost rounded-xl px-3 py-2 font-semibold"
-              style={{ fontSize: "var(--text-ui)", color: "var(--color-danger)" }}
-            >
-              Delete
-            </button>
-            <button
-              type="button"
-              onClick={() => void run("pause", { isActive: !item.isActive })}
-              disabled={busy !== null}
-              className="btn-ghost rounded-xl px-3 py-2 font-semibold"
-              style={{ fontSize: "var(--text-ui)" }}
-            >
-              {busy === "pause" ? "Saving…" : item.isActive ? "Pause" : "Resume"}
-            </button>
-            <button
-              type="submit"
-              disabled={!valid || busy !== null}
-              className="btn-primary flex-1 rounded-xl px-4 py-2 font-semibold disabled:opacity-60"
-              style={{ fontSize: "var(--text-ui)" }}
-            >
-              {busy === "save" ? "Saving…" : "Save"}
-            </button>
-          </div>
-        )}
+
+        <div className="detail-footer flex flex-col gap-2">
+          {confirmDelete ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-muted text-center" style={{ fontSize: "var(--text-ui)" }}>
+                This stops {merchant.trim() || "this payment"}. Past payments stay.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => setConfirmDelete(false)}
+                  className="btn-ghost flex-1 py-3 rounded-xl font-semibold disabled:opacity-60"
+                  style={{ fontSize: "var(--text-ui)" }}
+                >
+                  Keep it
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => void run("delete", null)}
+                  className="btn-danger flex-1 py-3 rounded-xl font-semibold disabled:opacity-60"
+                  style={{ fontSize: "var(--text-ui)" }}
+                >
+                  {busy === "delete" ? "Deleting…" : "Delete"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="detail-actions flex flex-col gap-2">
+              <button
+                type="submit"
+                disabled={busy !== null || (dirty && !valid)}
+                className={`${dirty ? "btn-primary" : "btn-ghost detail-done"} w-full py-3 rounded-xl font-semibold transition-colors disabled:opacity-60`}
+                style={{ fontSize: "var(--text-title-sm)" }}
+              >
+                {busy === "save" ? "Saving…" : dirty ? "Save changes" : "Done"}
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void run("pause", { isActive: !item.isActive })}
+                  disabled={busy !== null}
+                  className="btn-ghost flex-1 py-2 rounded-xl font-semibold disabled:opacity-60"
+                  style={{ fontSize: "var(--text-ui)" }}
+                >
+                  {busy === "pause" ? "Saving…" : item.isActive ? "Pause" : "Resume"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={busy !== null}
+                  className="detail-delete flex-1 py-2 rounded-xl font-semibold disabled:opacity-60"
+                  style={{ fontSize: "var(--text-ui)" }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </form>
     </Modal>
   )

@@ -400,6 +400,237 @@ input[type="date"].field[data-empty]:not(:focus) {
   }
 }
 
+/* A repeating payment's amount says how often, quietly: "−₹24,020 every month". */
+.detail-amount-every {
+  margin-left: 0.375rem;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--color-muted);
+  letter-spacing: 0;
+}
+
+/* ---------- Date picker (components/DatePicker.tsx) ---------- */
+
+.date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  text-align: left;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.date-trigger:not(:disabled):active {
+  transform: none;
+}
+
+.date-trigger[data-empty] .date-value {
+  color: var(--color-subtle);
+}
+
+.date-icon {
+  flex: none;
+  color: var(--color-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-trigger.field:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-foreground) 22%, var(--color-border));
+  }
+}
+
+/* In a sheet row: the date sits on the right like the other values. */
+.date-trigger-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-foreground);
+  font-size: var(--text-title-sm);
+}
+
+.date-trigger-row .date-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date-trigger-row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+.date-positioner {
+  z-index: 70;
+  outline: none;
+}
+
+.date-popup {
+  width: 18.5rem;
+  padding: 0.875rem;
+  border-radius: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 4%, transparent) inset,
+    0 18px 44px -12px rgba(0, 0, 0, 0.38);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.date-popup[data-starting-style],
+.date-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.date-popup[data-ending-style] {
+  transition-duration: 120ms;
+}
+
+.date-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.25rem 0.625rem;
+}
+
+.date-month {
+  font-family: var(--font-display);
+  font-size: var(--text-title-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.date-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.date-nav-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: var(--color-muted);
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-nav-button:hover {
+    background: var(--color-primary-soft);
+    color: var(--color-foreground);
+  }
+}
+
+.date-weekdays,
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.125rem;
+}
+
+.date-weekdays span {
+  padding-bottom: 0.375rem;
+  text-align: center;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-subtle);
+}
+
+.date-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  font-size: var(--text-ui);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-foreground);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+/* Clicking a day picks it: no shrink on press, the fill is the feedback. */
+.date-day:not(:disabled):active {
+  transform: none;
+}
+
+.date-day[data-outside] {
+  color: var(--color-subtle);
+  opacity: 0.55;
+}
+
+.date-day:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-day:hover:not(:disabled):not([aria-selected="true"]) {
+    background: var(--color-primary-soft);
+  }
+}
+
+.date-day[aria-current="date"]:not([aria-selected="true"]) {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.date-day[aria-selected="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.date-day:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.date-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.625rem 0.25rem 0;
+}
+
+.date-link {
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.date-link:disabled {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-popup {
+    transition: opacity 120ms ease-out;
+  }
+
+  .date-popup[data-starting-style],
+  .date-popup[data-ending-style] {
+    transform: none;
+  }
+}
+
 .btn-primary {
   background: var(--color-primary);
   color: var(--color-on-accent);

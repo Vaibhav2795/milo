@@ -32,6 +32,7 @@ import { useToast } from "../Toast"
 import { CategoryPicker, needsCategory } from "./CategoryPicker"
 import { NewCategory } from "./NewCategory"
 import { Select } from "../Select"
+import { DatePicker } from "../DatePicker"
 import { RecurringSheet } from "./RecurringSheet"
 import { TransactionLine } from "./TransactionLine"
 import { SwipeRow, type SwipeAction } from "./SwipeRow"
@@ -449,14 +450,7 @@ const DraftEditor: FC<{
           <label htmlFor={`${id}-date`} className={labelClass} style={labelStyle}>
             Date
           </label>
-          <input
-            id={`${id}-date`}
-            type="date"
-            value={date}
-            max={toDateInput(new Date().toISOString())}
-            onChange={(event) => setDate(event.target.value)}
-            className="field w-full rounded-xl px-3 py-2"
-          />
+          <DatePicker id={`${id}-date`} value={date} onChange={setDate} max={toDateInput(new Date().toISOString())} />
         </div>
         <div className="edit-field">
           <label htmlFor={`${id}-merchant`} className={labelClass} style={labelStyle}>
@@ -797,19 +791,26 @@ const FieldsEditor: FC<{
                 onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
                 options={(Object.keys(FREQUENCY) as Frequency[]).map((value) => ({ value, label: FREQUENCY[value] }))}
               />
+            ) : field.input === "date" ? (
+              <DatePicker
+                id={`${id}-${field.key}`}
+                value={values[field.key] ?? ""}
+                onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
+                min={field.anyDate ? undefined : toDateInput(new Date().toISOString())}
+                placeholder={field.required ? "Choose a date" : "None"}
+                clearable={!field.required}
+              />
             ) : (
               <input
                 id={`${id}-${field.key}`}
-                type={field.input === "date" ? "date" : "text"}
+                type="text"
                 inputMode={field.input === "amount" ? "decimal" : undefined}
                 autoComplete="off"
                 autoFocus={field.key === firstMissing}
                 value={values[field.key]}
-                min={field.input === "date" && !field.anyDate ? toDateInput(new Date().toISOString()) : undefined}
                 placeholder={field.placeholder ?? (field.input === "amount" ? "₹0" : undefined)}
                 aria-invalid={values[field.key] !== "" && !valid(field)}
                 onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
-                data-empty={(field.input === "date" && !values[field.key]) || undefined}
                 className={`field w-full rounded-xl px-3 py-2 ${field.input === "amount" ? "tabular-nums" : ""}`}
               />
             )}

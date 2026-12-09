@@ -54,7 +54,7 @@ describe("A saved repeating payment", () => {
     await userEvent.click(screen.getByRole("button", { name: "Edit" }))
 
     const sheet = screen.getByRole("dialog")
-    expect((within(sheet).getByLabelText("Name") as HTMLInputElement).value).toBe("Car EMI")
+    expect((within(sheet).getByLabelText("Paid to") as HTMLInputElement).value).toBe("Car EMI")
     expect((within(sheet).getByLabelText(/Amount/) as HTMLInputElement).value).toBe("24020")
   })
 })
